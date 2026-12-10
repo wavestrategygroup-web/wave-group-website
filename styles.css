@@ -320,19 +320,16 @@ a.social-icon:hover{color:var(--accent);border-color:var(--accent)}
 .ac .scenario{background:var(--panel);border-left:3px solid var(--accent);padding:12px 16px;margin:12px 0 20px;color:var(--ink);line-height:1.55;border-radius:0 8px 8px 0}
 
 
-/* page transitions */
-@view-transition{navigation:auto}
-.bar{view-transition-name:site-bar}
-::view-transition-group(root){animation-duration:.35s}
-::view-transition-old(root){animation:vt-out .2s cubic-bezier(.4,0,1,1) both}
-::view-transition-new(root){animation:vt-in .38s cubic-bezier(.2,.7,.2,1) .05s both}
-@keyframes vt-out{to{opacity:0;transform:translateY(-6px)}}
-@keyframes vt-in{from{opacity:0;transform:translateY(10px)}}
-.vt-fallback body{animation:vt-in .38s cubic-bezier(.2,.7,.2,1) both}
-.vt-fallback.vt-leaving body{animation:vt-out .17s cubic-bezier(.4,0,1,1) both}
+/* page transitions: one approach in every browser. The page content fades out the moment a link is clicked and fades in on arrival. The top bar stays put. */
+@keyframes vt-out{to{opacity:0;transform:translateY(-8px)}}
+@keyframes vt-in{from{opacity:.01;transform:translateY(12px)}}
+@keyframes vt-fade-in{from{opacity:.01}}
+@keyframes vt-fade-out{to{opacity:0}}
+main,footer{animation:vt-in .42s cubic-bezier(.2,.7,.2,1) backwards}
+.vt-leaving main,.vt-leaving footer{animation:vt-out .22s cubic-bezier(.4,0,1,1) both}
 @media (prefers-reduced-motion:reduce){
-  @view-transition{navigation:none}
-  .vt-fallback body,.vt-fallback.vt-leaving body{animation:none}
+  main,footer{animation:vt-fade-in .3s ease backwards}
+  .vt-leaving main,.vt-leaving footer{animation:vt-fade-out .18s ease both}
 }
 
 /* ---- v3 design ---- */
