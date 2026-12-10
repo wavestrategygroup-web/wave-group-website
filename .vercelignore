@@ -1,0 +1,7 @@
+products-files
+tests
+supabase
+docs
+node_modules
+package-lock.json
+/scripts/

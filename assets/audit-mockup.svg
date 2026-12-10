@@ -1,0 +1,20 @@
+<svg viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0F3D37"/>
+      <stop offset="100%" stop-color="#29D5C1"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#29D5C1"/>
+      <stop offset="100%" stop-color="#0F3D37"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="480" height="360" rx="16" fill="#0F1113"/>
+  <rect x="0.5" y="0.5" width="479" height="359" rx="15.5" fill="none" stroke="rgba(255,255,255,0.08)"/>
+
+  <!-- wordmark -->
+  <text x="32" y="46" font-family="Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="0.5" fill="#F5F5F5">WAVE</text>
+  <text x="32" y="64" font-family="Arial, sans-serif" font-size="10.5" fill="#9a9a9a">Self-Audit Workbook</text>
+<text x="32" y="100" font-family="Arial, sans-serif" font-size="10" fill="#9a9a9a">Unbilled time</text><rect x="130" y="90" width="270" height="14" rx="2" fill="url(#barGrad)"/><text x="428" y="101" font-family="Arial, sans-serif" font-size="10" fill="#F5F5F5">$48k</text><text x="32" y="136" font-family="Arial, sans-serif" font-size="10" fill="#9a9a9a">Underpricing</text><rect x="130" y="126" width="250" height="14" rx="2" fill="url(#barGrad)"/><text x="408" y="137" font-family="Arial, sans-serif" font-size="10" fill="#F5F5F5">$36k</text><text x="32" y="172" font-family="Arial, sans-serif" font-size="10" fill="#9a9a9a">Missed markup</text><rect x="130" y="162" width="200" height="14" rx="2" fill="url(#barGrad)"/><text x="358" y="173" font-family="Arial, sans-serif" font-size="10" fill="#F5F5F5">$22k</text><text x="32" y="208" font-family="Arial, sans-serif" font-size="10" fill="#9a9a9a">Discounting</text><rect x="130" y="198" width="150" height="14" rx="2" fill="url(#barGrad)"/><text x="308" y="209" font-family="Arial, sans-serif" font-size="10" fill="#F5F5F5">$18k</text><text x="32" y="244" font-family="Arial, sans-serif" font-size="10" fill="#9a9a9a">Slow payments</text><rect x="130" y="234" width="110" height="14" rx="2" fill="url(#barGrad)"/><text x="268" y="245" font-family="Arial, sans-serif" font-size="10" fill="#F5F5F5">$14k</text><text x="32" y="280" font-family="Arial, sans-serif" font-size="10" fill="#9a9a9a">Idle capacity</text><rect x="130" y="270" width="80" height="14" rx="2" fill="url(#barGrad)"/><text x="238" y="281" font-family="Arial, sans-serif" font-size="10" fill="#F5F5F5">$10k</text>
+</svg>
