@@ -211,3 +211,52 @@ export function laborRate({wage,burden,paidHours,efficiency,overhead,margin}){
   const laborPerBillable=loaded*paidHours/billable, overheadPerBillable=overhead/billable, breakEven=laborPerBillable+overheadPerBillable;
   return {loaded,billable,laborPerBillable,overheadPerBillable,breakEven,target:breakEven/(1-margin)};
 }
+// ---- Personal finance ----
+// Monthly rate from a yearly rate that compounds m times a year (m = 12 in the US, 2 for Canadian fixed-rate mortgages).
+export const monthlyRate=(apr,m=12)=>Math.pow(1+apr/m,m/12)-1;
+// Monthly rate from a yearly rate that is an effective annual return.
+export const monthlyFromEffective=(annual)=>Math.pow(1+annual,1/12)-1;
+// Month-by-month schedule for a loan with a fixed payment plus an optional extra amount. The last payment is smaller.
+export function amortSchedule(principal,r,payment,extra=0,maxMonths=1200){
+  const rows=[]; let bal=principal;
+  if(payment+extra<=bal*r+1e-9&&r>0) return {rows,never:true};
+  for(let t=1;t<=maxMonths&&bal>1e-8;t++){
+    const interest=bal*r, pay=Math.min(bal+interest,payment+extra), princ=pay-interest; bal-=princ;
+    rows.push({t,payment:pay,interest,principal:princ,balance:bal<1e-8?0:bal});
+  }
+  return {rows,never:bal>1e-6};
+}
+// Growth of a starting amount plus equal monthly deposits (end of month) at an effective yearly return.
+export function investGrowth({start,monthly,rate,years}){
+  const i=monthlyFromEffective(rate), out=[]; let bal=start, put=start;
+  for(let m=1;m<=Math.round(years*12);m++){ bal=bal*(1+i)+monthly; put+=monthly; if(m%12===0||m===Math.round(years*12)) out.push({year:m/12,balance:bal,contributed:put,growth:bal-put}); }
+  return out;
+}
+export function investFV({start,monthly,rate,years}){
+  const i=monthlyFromEffective(rate), n=Math.round(years*12);
+  return i===0?start+monthly*n:start*Math.pow(1+i,n)+monthly*(Math.pow(1+i,n)-1)/i;
+}
+// Monthly deposit needed to reach a target from a starting balance.
+export function monthlyToReach({target,start,rate,years}){
+  const i=monthlyFromEffective(rate), n=Math.round(years*12), grown=start*Math.pow(1+i,n);
+  const gap=target-grown; if(gap<=0) return 0;
+  return i===0?gap/n:gap*i/(Math.pow(1+i,n)-1);
+}
+export const inflate=(amount,rate,years)=>amount*Math.pow(1+rate,years);
+export const todaysDollars=(amount,rate,years)=>amount/Math.pow(1+rate,years);
+export function retirement({age,retireAge,savings,monthly,rate,inflation,spending,otherIncome=0,withdrawal}){
+  const years=retireAge-age, fvNominal=investFV({start:savings,monthly,rate,years});
+  const needAnnualFuture=inflate(Math.max(0,spending-otherIncome),inflation,years), need=needAnnualFuture/withdrawal;
+  const gap=Math.max(0,need-fvNominal);
+  const extra=monthlyToReach({target:need,start:savings,rate,years})-monthly;
+  return {years,projected:fvNominal,projectedToday:todaysDollars(fvNominal,inflation,years),need,needToday:todaysDollars(need,inflation,years),needAnnualFuture,gap,extraMonthly:Math.max(0,extra),onTrack:fvNominal>=need,incomeAtWithdrawal:fvNominal*withdrawal,incomeToday:todaysDollars(fvNominal*withdrawal,inflation,years)};
+}
+export function emergencyFund({expenses,months,saved,monthly}){
+  const target=expenses*months, gap=Math.max(0,target-saved);
+  return {target,gap,monthsToGoal:gap===0?0:(monthly>0?Math.ceil(gap/monthly-1e-9):null),coverMonths:expenses>0?saved/expenses:null};
+}
+export function netWorth({assets,liabilities}){
+  const a=assets.reduce((x,y)=>x+y,0), l=liabilities.reduce((x,y)=>x+y,0);
+  return {assets:a,liabilities:l,netWorth:a-l,debtToAssets:a>0?l/a:null};
+}
+export const budgetSplit=(income,needs,wants,savings)=>({needs:income*needs,wants:income*wants,savings:income*savings});
