@@ -7,7 +7,7 @@
     var a=e.target.closest&&e.target.closest('a[href]');
     if(!a||a.target||a.hasAttribute('download'))return;
     var u;try{u=new URL(a.href,location.href)}catch(x){return}
-    if(u.origin!==location.origin||!/\.html$|\/$/.test(u.pathname))return;
+    if(u.origin!==location.origin||/\.(?!html$)[a-z0-9]+$/i.test(u.pathname))return;
     if(u.pathname===location.pathname&&u.hash)return;
     if(u.href===location.href)return;
     e.preventDefault();

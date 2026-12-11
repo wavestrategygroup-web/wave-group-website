@@ -5,24 +5,24 @@
 Everything here is educational or consulting material. Nothing is financial, investment, tax or legal advice.
 
 ## What we do
-- [Advisory](https://wavegrouphq.com/advisory.html): diagnostic first, then recommend. Free diagnostic or a free 20-minute call, then a $375 Diagnostic Audit, a $1,500 Margin Recovery Sprint, and $950 a month Ongoing Advisory. Also rebuilds a business's website, Google Business Profile and Google accounts.
-- [Learn](https://wavegrouphq.com/learn.html): a free 18-lesson finance basics course and free DCF and LBO Excel templates.
-- [Wave Analyst Lab](https://wavegrouphq.com/academy.html): a 270-day finance and consulting program in nine modules, with feedback on every answer. It is free, and learners can print a certificate of completion for each module and for the whole Lab (not an accredited qualification).
-- [Free finance course](https://wavegrouphq.com/free-finance-course.html): 18 short lessons on financial statements, WACC, DCF, LBO and M&A, as plain pages with quiz questions. Free, no sign-up.
-- [Analyst Lab syllabus](https://wavegrouphq.com/analyst-lab-syllabus.html): all 270 days of the Wave Analyst Lab by module.
-- [Free DCF model template](https://wavegrouphq.com/dcf-model-template.html) and [free LBO model template](https://wavegrouphq.com/lbo-model-template.html): Excel files, free, no email.
-- [Free finance calculators](https://wavegrouphq.com/finance-calculators.html): 17 calculators: mortgage, investment growth, retirement, savings goal, credit card payoff, emergency fund, inflation, net worth and 50/30/20 budget, plus NPV and IRR, WACC, DCF, CAGR, markup and margin, break-even, labor rate and loan payment. They run in the browser and use the same tested code that marks the Analyst Lab.
-- [Finance glossary](https://wavegrouphq.com/finance-glossary.html): plain-English definitions of 55 finance terms, each linked to a lesson or calculator.
-- [Products](https://wavegrouphq.com/products.html): Excel workbooks. Annual Budget Tracker, Self-Audit Workbook (finds margin leaks in a trade business), and Debt Tracker.
+- [Advisory](https://wavegrouphq.com/advisory): diagnostic first, then recommend. Free diagnostic or a free 20-minute call, then a $375 Diagnostic Audit, a $1,500 Margin Recovery Sprint, and $950 a month Ongoing Advisory. Also rebuilds a business's website, Google Business Profile and Google accounts.
+- [Learn](https://wavegrouphq.com/learn): a free 18-lesson finance basics course and free DCF and LBO Excel templates.
+- [Wave Analyst Lab](https://wavegrouphq.com/academy): a 270-day finance and consulting program in nine modules, with feedback on every answer. It is free, and learners can print a certificate of completion for each module and for the whole Lab (not an accredited qualification).
+- [Free finance course](https://wavegrouphq.com/free-finance-course): 18 short lessons on financial statements, WACC, DCF, LBO and M&A, as plain pages with quiz questions. Free, no sign-up.
+- [Analyst Lab syllabus](https://wavegrouphq.com/analyst-lab-syllabus): all 270 days of the Wave Analyst Lab by module.
+- [Free DCF model template](https://wavegrouphq.com/dcf-model-template) and [free LBO model template](https://wavegrouphq.com/lbo-model-template): Excel files, free, no email.
+- [Free finance calculators](https://wavegrouphq.com/finance-calculators): 17 calculators: mortgage, investment growth, retirement, savings goal, credit card payoff, emergency fund, inflation, net worth and 50/30/20 budget, plus NPV and IRR, WACC, DCF, CAGR, markup and margin, break-even, labor rate and loan payment. They run in the browser and use the same tested code that marks the Analyst Lab.
+- [Finance glossary](https://wavegrouphq.com/finance-glossary): plain-English definitions of 55 finance terms, each linked to a lesson or calculator.
+- [Products](https://wavegrouphq.com/products): Excel workbooks. Annual Budget Tracker, Self-Audit Workbook (finds margin leaks in a trade business), and Debt Tracker.
 
 ## About
-- [About](https://wavegrouphq.com/about.html)
-- [Team](https://wavegrouphq.com/team.html)
-- [Contact](https://wavegrouphq.com/contact.html): inquiries@wavegrouphq.com
+- [About](https://wavegrouphq.com/about)
+- [Team](https://wavegrouphq.com/team)
+- [Contact](https://wavegrouphq.com/contact): inquiries@wavegrouphq.com
 
-- [Sources and how we made this](https://wavegrouphq.com/sources.html): the lessons were drafted with AI assistance (Claude), number answers are computed by code and tested, and the course has not yet been reviewed by an outside finance professional.
+- [Sources and how we made this](https://wavegrouphq.com/sources): the lessons were drafted with AI assistance (Claude), number answers are computed by code and tested, and the course has not yet been reviewed by an outside finance professional.
 
 ## Policies
-- [Terms of Service](https://wavegrouphq.com/terms.html)
-- [Privacy Policy](https://wavegrouphq.com/privacy.html)
-- [Legal notices](https://wavegrouphq.com/legal.html)
+- [Terms of Service](https://wavegrouphq.com/terms)
+- [Privacy Policy](https://wavegrouphq.com/privacy)
+- [Legal notices](https://wavegrouphq.com/legal)

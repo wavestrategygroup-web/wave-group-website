@@ -1,17 +1,37 @@
 {
   "redirects": [
     {
+      "source": "/library",
+      "destination": "/learn",
+      "permanent": true
+    },
+    {
       "source": "/library.html",
-      "destination": "/learn.html",
+      "destination": "/learn",
+      "permanent": true
+    },
+    {
+      "source": "/article-hvac-margins",
+      "destination": "/learn",
       "permanent": true
     },
     {
       "source": "/article-hvac-margins.html",
-      "destination": "/learn.html",
+      "destination": "/learn",
+      "permanent": true
+    },
+    {
+      "source": "/media",
+      "destination": "/",
       "permanent": true
     },
     {
       "source": "/media.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/bagsecured",
       "destination": "/",
       "permanent": true
     },
@@ -21,93 +41,28 @@
       "permanent": true
     },
     {
+      "source": "/personal-finance",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/personal-finance.html",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/index.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/advisory",
-      "destination": "/advisory.html",
-      "permanent": true
-    },
-    {
-      "source": "/learn",
-      "destination": "/learn.html",
-      "permanent": true
-    },
-    {
-      "source": "/products",
-      "destination": "/products.html",
-      "permanent": true
-    },
-    {
-      "source": "/about",
-      "destination": "/about.html",
-      "permanent": true
-    },
-    {
-      "source": "/team",
-      "destination": "/team.html",
-      "permanent": true
-    },
-    {
-      "source": "/contact",
-      "destination": "/contact.html",
-      "permanent": true
-    },
-    {
-      "source": "/terms",
-      "destination": "/terms.html",
-      "permanent": true
-    },
-    {
       "source": "/terms-of-service",
-      "destination": "/terms.html",
-      "permanent": true
-    },
-    {
-      "source": "/privacy",
-      "destination": "/privacy.html",
+      "destination": "/terms",
       "permanent": true
     },
     {
       "source": "/privacy-policy",
-      "destination": "/privacy.html",
-      "permanent": true
-    },
-    {
-      "source": "/legal",
-      "destination": "/legal.html",
+      "destination": "/privacy",
       "permanent": true
     },
     {
       "source": "/analyst-lab",
-      "destination": "/academy.html",
-      "permanent": true
-    },
-    {
-      "source": "/academy",
-      "destination": "/academy.html",
-      "permanent": true
-    },
-    {
-      "source": "/budget-tracker",
-      "destination": "/budget-tracker.html",
-      "permanent": true
-    },
-    {
-      "source": "/self-audit-workbook",
-      "destination": "/self-audit-workbook.html",
-      "permanent": true
-    },
-    {
-      "source": "/debt-tracker",
-      "destination": "/debt-tracker.html",
+      "destination": "/academy",
       "permanent": true
     }
   ],
@@ -189,5 +144,7 @@
         }
       ]
     }
-  ]
+  ],
+  "cleanUrls": true,
+  "trailingSlash": false
 }
