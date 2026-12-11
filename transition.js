@@ -12,6 +12,6 @@
     if(u.href===location.href)return;
     e.preventDefault();
     d.classList.add('vt-leaving');
-    setTimeout(function(){location.href=u.href},200);
+    setTimeout(function(){location.href=u.href},240);
   });
 })();
