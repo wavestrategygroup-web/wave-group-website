@@ -1,6 +1,7 @@
 import {aggregate,letterGrade,gradeRubric} from './engine/grading.mjs';
 import {updateSkill,newSkill,nextAction,reviewDue} from './engine/skills.mjs';
 import {XLSX} from './engine/xlsx.mjs';
+import {Account} from './account.mjs';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -13,7 +14,7 @@ const TABS={kc:'Knowledge check',case:'Case',excel:'Excel',exam:'Exam'};
 const CRIT={accuracy:'Accuracy',formulas:'Formulas',formatting:'Formatting',scenario:'Scenario'};
 let OUT=null,LESSON=null,REV=null,PENDING=null,TICK=null,lastExcel=null;
 
-// ---------- progress, saved in this browser until accounts are switched on ----------
+// ---------- progress: saved in this browser, and synced to a free account when signed in (account.mjs) ----------
 const KEY='wave-analyst-lab.v1';
 function normalize(p){
   if(!p||typeof p!=='object'||!p.lessons||typeof p.lessons!=='object') p={lessons:{}};
@@ -24,7 +25,9 @@ function normalize(p){
 }
 let P={lessons:{}};
 try{P=normalize(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){P=normalize(null)}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){};Account.changed()};
+// Account sync reads and replaces progress through these two hooks.
+Account.hook({rerender:()=>{if(OUT)render()},get:()=>P,set:p=>{P=normalize(p);LESSON=null;try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){};render()},count:p=>Object.keys(normalize(JSON.parse(JSON.stringify(p))).lessons).length});
 const state={tab:'learn'};
 const cur=()=>P.lessons[LESSON.id]||(P.lessons[LESSON.id]={answers:{},results:{}});
 const answers=()=>cur().answers, results=()=>cur().results;
@@ -52,7 +55,7 @@ const skillName=id=>{if(!SKN){SKN={};const ids=[...new Set(OUT.lessons.flatMap(l
 const skillBase=id=>{if(SKILL_NAMES[id])return SKILL_NAMES[id];const [area,rest='']=id.split('.');if(rest==='project')return `${SKILL_AREA[area]||'Module'} project`;if(rest==='basics')return `${SKILL_AREA[area]||''} basics`.trim();
   const t=rest.split('_').map(w=>SKILL_WORDS[w]||w).join(' ');return t.charAt(0).toUpperCase()+t.slice(1)};
 function levelBar(l){return `<span class="lv" role="img" aria-label="Level ${l} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'on':''}"></i>`).join('')}</span>`}
-function banner(){return `<div class="banner"><b>Free and open.</b> All 270 days are written (<a href="/analyst-lab-syllabus">syllabus</a>, <a href="/sources">how we made this</a>). Until accounts are switched on, your progress is saved in this browser only, so <a href="#/transcript">download a backup</a> now and then. The Lab is for learning only: it isn't financial or investment advice, and its certificates aren't accredited qualifications.</div>`}
+function banner(){return `<div class="banner"><b>Free and open.</b> All 270 days are written (<a href="/analyst-lab-syllabus">syllabus</a>, <a href="/sources">how we made this</a>). ${Account.signedIn()?'Your progress is saved to your account.':'Your progress is saved in this browser. <a href="#/transcript">Make a free account</a> to keep it across devices, or download a backup now and then.'} The Lab is for learning only: it isn't financial or investment advice, and its certificates aren't accredited qualifications.</div>`}
 const nextLesson=()=>OUT.lessons.find(l=>!complete(l.id))||OUT.lessons[OUT.lessons.length-1];
 const dayLabel=l=>l.review?(l.title.includes('exam')?'Module exam':'Review'):KIND[l.kind];
 const modStats=()=>OUT.modules.map(m=>{const ls=OUT.lessons.filter(l=>l.module===m.n);const d=ls.filter(l=>complete(l.id)).length;return {m,ls,d,pct:ls.length?Math.round(d/ls.length*100):0}});
@@ -254,7 +257,8 @@ function transcript(){
   ${rows.length?`<p class="muted">Checked points come from automatic marking: questions, numbers and uploaded Excel files. Written answers are self-marked and shown separately. Certificates use checked points only.</p>`:''}</div>
   ${act?`<h2>What happens next</h2><div class="card"><p>${actText[act]}</p><div style="margin-top:12px">${last.teaches.map(id=>{const s=sk[id];return s?`<div class="row"><span>${esc(skillName(id))}</span>${levelBar(s.level)}<span class="muted">review ${longDate(s.nextReview)}</span></div>`:''}).join('')}</div></div>`:''}
   <h2>Grade scale</h2><p class="muted">A+ 95–100 · A 90–94.9 · B 80–89.9 · C 70–79.9 · F below 70</p>
-  <h2>Your data</h2><div class="card"><p>Your progress lives in this browser. Download a backup to keep it safe or move it to another device, then restore it there.</p>
+  <h2>Your account</h2><div class="card" id="acct">${Account.view()}</div>
+  <h2>Your data</h2><div class="card"><p>${Account.signedIn()?'Your progress is saved in this browser and synced to your account.':'Your progress lives in this browser.'} Download a backup to keep a copy of your own, or restore one here.</p>
    <p class="data-btns"><button class="btn btn-primary" data-backup>Download a backup</button> <label class="btn filebtn">Restore from a backup<input type="file" id="restore" accept=".json,application/json"></label> <button class="btn" data-reset>Clear my progress</button></p>
    <div class="dmsg" role="status" aria-live="polite">${PENDING?`<p><b>${PENDING.kind==='reset'?'Clear everything?':'Replace your progress?'}</b> ${PENDING.kind==='reset'?'This deletes all your answers, scores, notes and reviews in this browser. Download a backup first if you might want them.':`The backup has ${PENDING.count} lesson${PENDING.count===1?'':'s'} with progress${PENDING.when?`, saved ${esc(PENDING.when)}`:''}. It replaces what's in this browser now.`}</p><p><button class="btn btn-primary" data-confirm>${PENDING.kind==='reset'?'Yes, clear it':'Yes, replace it'}</button> <button class="btn" data-cancel>Cancel</button></p>`:''}</div></div>
   </div></section>`;
@@ -335,6 +339,7 @@ function bind(){
   $$('[data-reset]').forEach(b=>b.onclick=()=>{PENDING={kind:'reset'};render()});
   $$('[data-cancel]').forEach(b=>b.onclick=()=>{PENDING=null;render()});
   $$('[data-confirm]').forEach(b=>b.onclick=()=>{P=PENDING.kind==='reset'?normalize(null):PENDING.data;PENDING=null;LESSON=null;save();render();const m=$('.dmsg');if(m)m.textContent='Done.'});
+  Account.wire();
   startTimer();
 }
 window.addEventListener('hashchange',render);

@@ -1262,3 +1262,16 @@ html[data-theme="dark"]{--up:#3DDC97;--down:#F07A5F}
 .tlab .gb-badge,.tlab .linkish,.lab-clock{white-space:nowrap}
 .legal-line .admin-link{color:var(--soft);font-size:12.5px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .legal-line .admin-link:hover{color:var(--ink)}
+
+/* Analyst Lab accounts */
+.ac #acct p+p{margin-top:10px}
+.acct-tabs{display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap}
+.acct-tabs button{border:1px solid var(--rule);background:none;color:var(--text2);font:500 14px var(--sans);padding:6px 14px;border-radius:999px;cursor:pointer}
+.acct-tabs button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.acct-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.acct-form{max-width:420px;margin-top:10px}
+.acct-form .cfield{margin-top:12px}
+.acct-form input{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:8px;color:var(--ink);font:400 15px var(--sans);padding:10px 12px}
+.acct-form input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.acct-msg{margin-top:10px;color:var(--text2);min-height:1.2em}
+.acct-msg:empty{display:none}
