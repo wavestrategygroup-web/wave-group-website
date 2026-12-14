@@ -2,7 +2,7 @@
 import * as D from './tools/diagnostic-engine.mjs';
 
 const app = document.getElementById('dg-app');
-const STORE = 'wave-diagnostic.v2';
+const STORE = 'wave-diagnostic.v3';
 let answers = {};
 let step = 0;
 
@@ -10,7 +10,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const money = (x) => '$' + Math.round(x).toLocaleString('en-US');
 const compact = (x) => x >= 1e6 ? '$' + (x / 1e6).toFixed(x >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M' : x >= 1e4 ? '$' + Math.round(x / 1000) + 'K' : money(x);
 const cents = (x) => '$' + x.toFixed(2);
-const answerText = (id) => { const q = D.question(id); const v = answers[id]; if (q.kind === 'choice') return (q.opts.find((o) => o.k === v) || {}).t || ''; return q.kind === 'money' ? money(v) : String(v); };
+const answerText = (id) => D.answerText(answers, id);
+const QS = () => D.questionsFor(answers.type);
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function readLast() { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; } }
@@ -34,8 +35,8 @@ function field(q) {
   const help = q.help ? `<p class="dg-help" id="${q.id}-help">${esc(q.help)}</p>` : '';
   const err = `<p class="dg-err" id="${q.id}-err" hidden></p>`;
   if (q.kind === 'choice') {
-    const opts = q.opts.map((o) => `<label class="dg-opt${o.unsure ? ' unsure' : ''}"><input type="radio" name="${q.id}" value="${o.k}"${v === o.k ? ' checked' : ''}><span>${esc(o.t)}</span></label>`).join('');
-    return `<fieldset class="dg-q" id="q-${q.id}" aria-describedby="${q.help ? q.id + '-help ' : ''}${q.id}-err"><legend>${esc(q.q)}</legend>${help}<div class="dg-opts${q.opts.length > 5 ? ' many' : ''}">${opts}</div>${err}</fieldset>`;
+    const opts = q.opts.map((o) => `<label class="dg-opt${o.unsure ? ' unsure' : ''}${o.sub ? ' has-sub' : ''}"><input type="radio" name="${q.id}" value="${o.k}"${v === o.k ? ' checked' : ''}><span>${esc(o.t)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></label>`).join('');
+    return `<fieldset class="dg-q" id="q-${q.id}" aria-describedby="${q.help ? q.id + '-help ' : ''}${q.id}-err"><legend>${esc(q.q)}</legend>${help}<div class="dg-opts${q.id === 'type' ? ' types' : ''}">${opts}</div>${err}</fieldset>`;
   }
   const pre = q.kind === 'money' ? '<span aria-hidden="true">$</span>' : '';
   const shown = v == null ? '' : q.kind === 'money' ? Number(v).toLocaleString('en-US') : v;
@@ -43,7 +44,7 @@ function field(q) {
 }
 
 function renderForm(focusFirst) {
-  const qs = D.QUESTIONS.filter((q) => q.step === step);
+  const qs = QS().filter((q) => q.step === step);
   const last = step === D.STEPS.length - 1;
   const steps = D.STEPS.map((s, i) => `<li${i === step ? ' aria-current="step"' : ''} class="${i < step ? 'done' : ''}"><span>${i + 1}</span>${esc(s)}</li>`).join('');
   app.innerHTML = `<div class="wrap dg-wrap"><form class="dg-form" novalidate>
@@ -57,9 +58,12 @@ function renderForm(focusFirst) {
   const back = form.querySelector('[data-back]');
   if (back) back.addEventListener('click', () => { collect(form); step--; renderForm(true); });
   form.querySelectorAll('input[inputmode=numeric]').forEach((i) => i.addEventListener('blur', () => {
-    const n = parseNum(i.value); if (n != null && D.question(i.name).kind === 'money') i.value = n.toLocaleString('en-US');
+    const n = parseNum(i.value); if (n != null && D.question(answers.type, i.name).kind === 'money') i.value = n.toLocaleString('en-US');
   }));
-  form.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', () => clearErr(i.name)));
+  form.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', () => {
+    clearErr(i.name);
+    if (i.name === 'type') { collect(form); const keep = { type: answers.type, revenue: answers.revenue, people: answers.people, net: answers.net }; answers = keep; renderForm(false); const next = document.querySelector('#f-revenue'); if (next) next.focus(); }
+  }));
   form.querySelectorAll('input[inputmode=numeric]').forEach((i) => i.addEventListener('input', () => clearErr(i.name)));
   if (focusFirst) { const h = form.querySelector('.dg-step-title'); h.focus({ preventScroll: true }); scrollToApp(); }
 }
@@ -67,16 +71,16 @@ function renderForm(focusFirst) {
 const parseNum = (s) => { const t = String(s).replace(/[$,\s]/g, ''); if (!/^\d+(\.\d+)?$/.test(t)) return null; return Number(t); };
 
 function collect(form) {
-  for (const q of D.QUESTIONS.filter((x) => x.step === step)) {
+  for (const q of QS().filter((x) => x.step === step)) {
     if (q.kind === 'choice') { const c = form.querySelector(`input[name="${q.id}"]:checked`); if (c) answers[q.id] = c.value; }
-    else { const raw = form.querySelector(`[name="${q.id}"]`).value; const n = parseNum(raw); if (n == null) delete answers[q.id]; else answers[q.id] = Math.round(n); }
+    else { const el = form.querySelector(`[name="${q.id}"]`); if (!el) continue; const raw = el.value; const n = parseNum(raw); if (n == null) delete answers[q.id]; else answers[q.id] = Math.round(n); }
   }
 }
 function clearErr(id) { const e = document.getElementById(id + '-err'); if (e) { e.hidden = true; e.textContent = ''; } const q = document.getElementById('q-' + id); if (q) q.classList.remove('bad'); const inp = document.getElementById('f-' + id); if (inp) inp.removeAttribute('aria-invalid'); }
 
 function next(form) {
   collect(form);
-  const ids = D.QUESTIONS.filter((q) => q.step === step).map((q) => q.id);
+  const ids = QS().filter((q) => q.step === step).map((q) => q.id);
   const errs = D.validate(answers).filter(([id]) => ids.includes(id));
   ids.forEach(clearErr);
   if (errs.length) {
@@ -102,16 +106,7 @@ function gauge(score) {
     <text x="90" y="86" text-anchor="middle" class="num">${score}</text></svg>`;
 }
 
-const WHAT_WE_SAW = {
-  pricing: () => `You set prices this way: ${answerText('priceMethod').toLowerCase()}. Last price rise: ${answerText('lastRaise').toLowerCase()}.`,
-  callbacks: () => `Return visits: ${answerText('callbacks').toLowerCase()}.`,
-  unbilled: () => `Billed share of paid tech hours: ${answerText('billable').toLowerCase()}. Trip or diagnosis charge: ${answerText('tripCharge').toLowerCase()}.`,
-  materials: () => `Markup on parts and materials: ${answerText('markup').toLowerCase()}.`,
-  payments: () => `Time to get paid: ${answerText('paidDays').toLowerCase()}.`,
-  discounts: () => `Discounts: ${answerText('discounts').toLowerCase()}.`,
-  idle: () => `Schedule outside the busy season: ${answerText('schedule').toLowerCase()}. Maintenance plans: ${answerText('agreements').toLowerCase()}.`,
-  warranty: () => `Tracking warranty and redo costs: ${answerText('warrantyTrack').toLowerCase()}.`,
-};
+const sawFor = (leakId) => QS().filter((q) => q.leak === leakId).map((q) => `${q.q} ${answerText(q.id)}.`).join(' ');
 
 function renderResults(scroll) {
   const r = D.evaluate(answers);
@@ -122,19 +117,18 @@ function renderResults(scroll) {
   const keep = Math.max(r.net, 0);
   const change = prev && prev.a !== D.encode(answers) && typeof prev.s === 'number' ? r.score - prev.s : null;
   const unsureNote = r.unsure.length ? `<p class="dg-note">You answered “not sure” to ${r.unsure.length} question${r.unsure.length === 1 ? '' : 's'}, so we used a typical shop for ${r.unsure.length === 1 ? 'that one' : 'those'}. The estimate is ${r.confidence === 'low' ? 'rough' : 'a little less certain'} as a result.</p>` : '';
-  const posText = { below: 'below', within: 'within', above: 'above' }[b.revPerTechPosition];
 
   app.innerHTML = `<div class="wrap dg-wrap dg-results">
     <h2 class="vh" tabindex="-1" id="dg-res-title">Your results</h2>
     <div class="dg-top">
       <div class="dg-scorebox">${gauge(r.score)}<p class="dg-band">${esc(r.band)}</p><p class="dg-label-s">Wave Margin Score</p>${change != null && change !== 0 ? `<p class="dg-change">${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} from last time</p>` : ''}</div>
       <div class="dg-summary">
-        <p class="dg-kicker">${({ hvac: 'An HVAC', plumbing: 'A plumbing', electrical: 'An electrical', other: 'A home services' })[r.trade]} business with ${compact(r.revenue)} in revenue and ${r.techs} technician${r.techs === 1 ? '' : 's'}.</p>
+        <p class="dg-kicker">${esc(r.typeName)}, with ${compact(r.revenue)} in revenue and ${r.people} ${esc(r.people === 1 ? r.peopleLabel.replace(/s$/, '').replace(/^people doing/, 'person doing') : r.peopleLabel)}.</p>
         <p class="dg-headline">About <b>${compact(r.leakDollars)}</b> a year is leaking out of this business.</p>
         <div class="dg-stats">
           <div><b>${cents(r.total)}</b><span>leaking from every $100</span></div>
           <div><b>${compact(r.recover[0])} to ${compact(r.recover[1])}</b><span>realistic to win back in a year</span></div>
-          <div><b>${r.net < 0 ? 'A loss' : cents(keep)}</b><span>${r.netGuessed ? 'kept from every $100 (typical shop)' : 'kept from every $100 today'}</span></div>
+          <div><b>${r.net < 0 ? 'A loss' : cents(keep)}</b><span>${r.netGuessed ? 'kept from every $100 (typical ' + esc(r.short) + ')' : 'kept from every $100 today'}</span></div>
         </div>
         ${unsureNote}
       </div>
@@ -145,17 +139,18 @@ function renderResults(scroll) {
 
     <h3 class="dg-h">Fix these first</h3>
     <ol class="dg-fixes">${r.top.map((t, i) => `<li class="dg-fix"><div class="dg-fix-head"><span class="dg-rank">${i + 1}</span><h4>${esc(t.name)}</h4><b>${compact(t.dollars)} <small>a year</small></b></div>
-      <p class="dg-saw">${esc(WHAT_WE_SAW[t.id]())}</p><p><strong>First step:</strong> ${esc(t.fix.first)}</p>${t.fix.tool ? `<a class="more" href="${t.fix.tool[0]}">${esc(t.fix.tool[1])}</a>` : ''}</li>`).join('')}</ol>
+      <p class="dg-saw">${esc(sawFor(t.id))}</p><p><strong>First step:</strong> ${esc(t.fix.first)}</p>${t.fix.tool ? `<a class="more" href="${t.fix.tool[0]}">${esc(t.fix.tool[1])}</a>` : ''}</li>`).join('')}</ol>
 
     <h3 class="dg-h">How you compare</h3>
-    <div class="dg-table-wrap"><table class="ctable dg-table"><thead><tr><th scope="col">Measure</th><th scope="col">You</th><th scope="col">Typical ${esc(r.tradeName === 'Other home services' ? 'trade shop' : r.tradeName + ' shop')}</th><th scope="col">Top performers</th></tr></thead><tbody>
+    <div class="dg-table-wrap"><table class="ctable dg-table"><thead><tr><th scope="col">Measure</th><th scope="col">You</th><th scope="col">Typical ${esc(r.short)}</th><th scope="col">Top performers</th></tr></thead><tbody>
       <tr><th scope="row">Net profit</th><td>${r.netGuessed ? 'Not given' : esc(answerText('net'))}</td><td>About ${b.avgNet}%</td><td>${b.topNet}% or more</td></tr>
-      <tr><th scope="row">Revenue per technician</th><td>${compact(b.revPerTech)}</td><td colspan="2">${compact(b.revPerTechRange[0])} to ${compact(b.revPerTechRange[1])}. You are ${posText} that range.</td></tr>
-      <tr><th scope="row">Billed share of tech hours</th><td>${esc(answerText('billable'))}</td><td>About two thirds</td><td>Three quarters or more</td></tr>
+      ${b.revPerHeadRange ? `<tr><th scope="row">Revenue per technician</th><td>${compact(b.revPerHead)}</td><td colspan="2">${compact(b.revPerHeadRange[0])} to ${compact(b.revPerHeadRange[1])}. You are ${b.revPerHeadPosition} that range.</td></tr>` : ''}
+      ${answers.billable ? `<tr><th scope="row">Billed share of tech hours</th><td>${esc(answerText('billable'))}</td><td>About two thirds</td><td>Three quarters or more</td></tr>` : ''}
+      ${answers.utilization ? `<tr><th scope="row">Billed share of paid hours</th><td>${esc(answerText('utilization'))}</td><td>About two thirds</td><td>Four fifths or more</td></tr>` : ''}
     </tbody></table></div>
 
     <div class="dg-next">
-      <div><h3>Want help fixing this?</h3><p>This is an estimate from fifteen answers. A <b>Diagnostic Audit ($375)</b> goes through your real books and jobs, confirms which leaks are real, and gives you a written plan. Start with a free 20-minute call.</p></div>
+      <div><h3>Want help fixing this?</h3><p>This is an estimate from fifteen answers. A <b>Diagnostic Audit ($375)</b> goes through your real books, confirms which leaks are real, and gives you a written plan. Start with a free 20-minute call.</p></div>
       <div class="btn-row"><a class="btn btn-primary" href="/contact">Book a free call</a><a class="btn" href="/advisory">See how advisory works</a></div>
     </div>
 
@@ -186,6 +181,7 @@ function renderResults(scroll) {
     <p class="dg-fine">This is an estimate built from your answers and published industry benchmarks, not an audit of your books or financial advice. <a href="#method">How the estimate works</a>.</p>
   </div>`;
 
+  window.waveChatContext = () => `The visitor ran the Wave free margin diagnostic. Business type: ${r.typeName}. Revenue: ${money(r.revenue)}. Wave Margin Score: ${r.score} (${r.band}). Estimated leak: ${money(r.leakDollars)} a year, ${cents(r.total)} of every $100. Realistic first-year recovery: ${money(r.recover[0])} to ${money(r.recover[1])}. Top leaks: ${r.top.map((t) => `${t.name} (${money(t.dollars)} a year; first step: ${t.fix.first})`).join('; ')}. Confidence: ${r.confidence}.`;
   buildLedger(r, sorted, keep);
   const g = app.querySelector('.dg-gauge .fill');
   if (g && !reduce) requestAnimationFrame(() => requestAnimationFrame(() => { g.style.strokeDashoffset = g.dataset.off; }));
@@ -218,8 +214,8 @@ function buildLedger(r, sorted, keep) {
   function select(key) {
     btns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.key === key)));
     const l = r.leaks.find((x) => x.id === key);
-    if (l) cap.innerHTML = `<h3>${esc(l.name)}</h3><div class="amt">${compact(l.dollars)}<small>a year</small></div><p>${esc(l.blurb)}</p><p class="dg-saw">${esc(WHAT_WE_SAW[l.id]())}</p>`;
-    else if (key === 'keep') cap.innerHTML = `<h3 style="color:var(--accent)">What you keep</h3><div class="amt">${r.net < 0 ? 'A loss' : cents(keep)}<small>of every $100</small></div><p>${r.netGuessed ? 'You weren\'t sure of your profit, so this uses a typical ' + esc(r.tradeName) + ' shop.' : 'From the profit range you picked.'}</p>`;
+    if (l) cap.innerHTML = `<h3>${esc(l.name)}</h3><div class="amt">${compact(l.dollars)}<small>a year</small></div><p>${esc(l.blurb)}</p><p class="dg-saw">${esc(sawFor(l.id))}</p>`;
+    else if (key === 'keep') cap.innerHTML = `<h3 style="color:var(--accent)">What you keep</h3><div class="amt">${r.net < 0 ? 'A loss' : cents(keep)}<small>of every $100</small></div><p>${r.netGuessed ? 'You weren\'t sure of your profit, so this uses a typical ' + esc(r.short) + '.' : 'From the profit range you picked.'}</p>`;
     else cap.innerHTML = `<h3 style="color:var(--foam)">Possible margin</h3><div class="amt">${cents(r.possible)}<small>of every $100</small></div><p>What you keep now plus everything leaking. No shop gets all of it back, so the realistic target is part of it.</p>`;
   }
   select(sorted[0].id);

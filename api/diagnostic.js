@@ -39,7 +39,7 @@ export default async function handler(req, res) {
 
   const lines = [
     `Wave Margin Score: ${r.score} (${r.band})`,
-    `${r.tradeName}, ${money(r.revenue)} revenue, ${r.techs} technician(s)`,
+    `${r.typeName}, ${money(r.revenue)} revenue, ${r.people} ${r.peopleLabel}`,
     `Estimated leak: ${money(r.leakDollars)} a year (${r.total.toFixed(2)} per $100). Recoverable in a year: ${money(r.recover[0])} to ${money(r.recover[1])}.`,
     `Confidence: ${r.confidence}${r.unsure.length ? ` (not sure on: ${r.unsure.join(', ')})` : ''}`,
     '',
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     ...r.top.map((t, i) => `${i + 1}. ${t.name}: ${money(t.dollars)} a year`),
     '',
     'Answers:',
-    ...D.QUESTIONS.map((q) => `- ${q.q} ${q.kind === 'choice' ? q.opts.find((o) => o.k === answers[q.id]).t : answers[q.id]}`),
+    ...D.questionsFor(answers.type).map((q) => `- ${q.q} ${D.answerText(answers, q.id)}`),
     '',
     `Open the result: ${link}`,
     '',
@@ -75,7 +75,7 @@ export default async function handler(req, res) {
   if (hook && /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//.test(hook) && r.score < 60) {
     try {
       await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        content: `New diagnostic lead: ${business || name} (${r.tradeName}, ${money(r.revenue)}) scored ${r.score}. About ${money(r.leakDollars)} a year leaking, top leak ${r.top[0].name}. Details are in the inquiries inbox.`,
+        content: `New diagnostic lead: ${business || name} (${r.typeName}, ${money(r.revenue)}) scored ${r.score}. About ${money(r.leakDollars)} a year leaking, top leak ${r.top[0].name}. Details are in the inquiries inbox.`,
         allowed_mentions: { parse: [] },
       }) });
     } catch (e) { console.error('Discord webhook error', e); }

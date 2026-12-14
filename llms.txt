@@ -5,7 +5,7 @@
 Everything here is educational or consulting material. Nothing is financial, investment, tax or legal advice.
 
 ## What we do
-- [Free margin diagnostic](https://wavegrouphq.com/diagnostic): a 3-minute, 15-question check for HVAC, plumbing and electrical businesses. Gives a Wave Margin Score from 0 to 100, an estimate of the yearly margin leak in dollars across eight leaks, and the first three fixes. Runs in the browser, no email needed.
+- [Free margin diagnostic](https://wavegrouphq.com/diagnostic): a 3-minute, 15-question profit check for small businesses: trades and home services, professional services, retail and e-commerce, restaurants, and manufacturing and wholesale. Questions adapt to the type of business. Gives a Wave Margin Score from 0 to 100, an estimate of the yearly margin leak in dollars across eight leaks, and the first three fixes. Runs in the browser, no email needed.
 - [Advisory](https://wavegrouphq.com/advisory): diagnostic first, then recommend. Free diagnostic or a free 20-minute call, then a $375 Diagnostic Audit, a $1,500 Margin Recovery Sprint, and $950 a month Ongoing Advisory. Also rebuilds a business's website, Google Business Profile and Google accounts.
 - [Learn](https://wavegrouphq.com/learn): a free 18-lesson finance basics course and free DCF and LBO Excel templates.
 - [Wave Analyst Lab](https://wavegrouphq.com/academy): a 270-day finance and consulting program in nine modules, with feedback on every answer. It is free, and learners can print a certificate of completion for each module and for the whole Lab (not an accredited qualification).

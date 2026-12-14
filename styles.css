@@ -968,3 +968,53 @@ html[data-theme="dark"] .theme-toggle .i-moon{display:none}
 .dg-hero .lead{margin-top:22px;max-width:60ch}
 .dg-q legend{float:left;width:100%}
 .dg-q legend~*{clear:left}
+.dg-opt span small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.dg-opts.types{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+
+/* Ask Wave assistant */
+.askw-btn{position:fixed;right:20px;bottom:20px;z-index:60;display:inline-flex;align-items:center;gap:8px;padding:11px 16px 11px 14px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 14.5px var(--sans);cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.askw-btn svg{width:19px;height:19px}
+.askw-btn:hover{background:var(--accent-hover)}
+.askw-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.askw-btn.on{display:none}
+.askw{position:fixed;right:20px;bottom:20px;z-index:61;width:min(390px,calc(100vw - 40px));height:min(580px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.28);overflow:hidden}
+.askw[hidden]{display:none}
+.askw.in{animation:askw-in .22s cubic-bezier(.2,.7,.2,1)}
+@keyframes askw-in{from{opacity:0;transform:translateY(10px)}}
+.askw-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--rule)}
+.askw-head b{display:block;font:500 1.05rem var(--serif)}
+.askw-head span{display:block;font-size:12.5px;color:var(--soft)}
+.askw-tools{display:flex;gap:4px;align-items:center}
+.askw-new,.askw-x{background:none;border:1px solid transparent;border-radius:8px;color:var(--soft);cursor:pointer;font:500 13px var(--sans);padding:6px 8px}
+.askw-x{display:grid;place-items:center;width:34px;height:34px;padding:0}
+.askw-x svg{width:18px;height:18px}
+.askw-new:hover,.askw-x:hover{color:var(--ink);border-color:var(--rule)}
+.askw-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.askw-msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:14.5px;line-height:1.5}
+.askw-msg p{margin:0}.askw-msg p+p,.askw-msg ul{margin-top:6px}
+.askw-msg ul{padding-left:18px;margin-bottom:0}
+.askw-msg a{color:var(--accent)}
+.askw-msg.bot{align-self:flex-start;background:var(--panel-2)}
+.askw-msg.user{align-self:flex-end;background:var(--accent);color:var(--on-accent)}
+.askw-msg.err{border:1px solid var(--err)}
+.askw-msg.typing span:not(.vh){display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--soft);animation:askw-dot 1s infinite}
+.askw-msg.typing span:nth-child(2){animation-delay:.15s}.askw-msg.typing span:nth-child(3){animation-delay:.3s}
+@keyframes askw-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.askw-sugg{display:flex;flex-wrap:wrap;gap:6px}
+.askw-sugg button{background:none;border:1px solid var(--rule);border-radius:999px;padding:6px 11px;color:var(--ink);font:400 13.5px var(--sans);cursor:pointer;text-align:left}
+.askw-sugg button:hover{border-color:var(--accent)}
+.askw-form{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--rule)}
+.askw-form textarea{flex:1;resize:none;min-height:40px;max-height:120px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:9px 11px;font:400 15px/1.4 var(--sans)}
+.askw-form textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.askw-send{flex:0 0 40px;height:40px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer}
+.askw-send svg{width:18px;height:18px}
+.askw-send:disabled{opacity:.5;cursor:default}
+.askw-fine{margin:0;padding:0 14px 10px;font-size:11.5px;color:var(--soft)}
+.askw-fine a{color:var(--soft)}
+@media (max-width:640px){
+  .askw{right:0;bottom:0;width:100vw;height:min(88vh,640px);border-radius:14px 14px 0 0;border-left:0;border-right:0;border-bottom:0}
+  .askw-btn{right:14px;bottom:14px;padding:12px}
+  .askw-btn span{display:none}
+}
+@media (prefers-reduced-motion:reduce){.askw-msg.typing span{animation:none}}
+@media print{.askw,.askw-btn{display:none!important}}
