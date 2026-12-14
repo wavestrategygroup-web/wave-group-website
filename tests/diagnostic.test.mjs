@@ -27,7 +27,7 @@ test('a well-run shop scores high and a struggling shop scores low', () => {
   assert.equal(b.band, 'Serious leaks');
 });
 
-test('score is 100 minus 4 points per cent leaked before scaling', () => {
+test('score is 100 minus 4 points for every cent leaked before scaling', () => {
   const r = D.evaluate(best);
   near(r.rawTotal, 0.5 + 0 + 0.2 + 0.2 + 0.5 + 0 + 0.3 + 0.2 + 0 + 0.1 + 0.3);
   assert.equal(r.score, Math.round(100 - 4 * r.rawTotal));

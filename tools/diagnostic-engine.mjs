@@ -9,7 +9,7 @@
 // 2. "Possible margin" is what the shop keeps now plus everything leaking.
 //    It is capped at CEILING (top-performer territory), so the leaks are scaled
 //    down when a shop's answers would imply an impossible total.
-// 3. The Wave Margin Score is 100 minus 4 points per cent leaked (before scaling),
+// 3. The Wave Margin Score is 100 minus 4 points for every cent leaked (before scaling),
 //    floored at 0. A shop leaking $5 of every $100 scores 80.
 // 4. Recovery is shown as a range: 30% to 60% of each leak in the first year.
 
