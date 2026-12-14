@@ -4,19 +4,14 @@
 //
 // The publishable key below is public by design: it can only do what row level security allows,
 // and every table lets a signed-in learner touch only their own rows. No secret key is used here.
+import { allow, ipKey } from '../_lib/guard.mjs';
+
 const SB_URL = process.env.ACADEMY_SUPABASE_URL || 'https://uaqvbeaonoeghazafffc.supabase.co';
 const SB_KEY = process.env.ACADEMY_SUPABASE_KEY || 'sb_publishable_7QDUWqsNlsFIOYooyaiu1A_n18Inpme';
 const SITE = 'https://wavegrouphq.com/academy';
 const AT = 'wa_at', RT = 'wa_rt', MAX_STATE = 1_900_000;
 
 const cookies = (req) => Object.fromEntries(String(req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
-const ipOf = (req) => String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || 'unknown').trim();
-function limited(ip, max = 10, windowMs = 15 * 60000) {
-  const m = (globalThis.__acctHits = globalThis.__acctHits || new Map());
-  const now = Date.now(), list = (m.get(ip) || []).filter((t) => now - t < windowMs);
-  if (list.length >= max) return true;
-  list.push(now); m.set(ip, list); return false;
-}
 const emailOk = (e) => typeof e === 'string' && e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const pwOk = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
 
@@ -75,7 +70,7 @@ export function makeHandler(deps = {}) {
         const s = await session(req, res);
         return res.status(200).json(s ? { signedIn: true, email: s.user && s.user.email } : { signedIn: false });
       }
-      if (['signup', 'login', 'resend', 'forgot'].includes(op) && req.method === 'POST' && limited(ipOf(req))) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes and try again.' });
+      if (['signup', 'login', 'resend', 'forgot'].includes(op) && req.method === 'POST' && !(await allow({ env: deps.env || process.env, fetch: deps.limitFetch || fetch, bucket: 'academy-auth', key: ipKey(deps.env || process.env, req), windowSec: 900, max: 10 }))) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes and try again.' });
 
       if (op === 'signup' && req.method === 'POST') {
         const email = String(body.email || '').trim().toLowerCase();

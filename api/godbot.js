@@ -13,23 +13,26 @@
 import crypto from 'node:crypto';
 import * as S from '../tools/godbot-service.mjs';
 import * as G from '../tools/godbot-core.mjs';
+import { allow, record, ipKey, storedPassword, checkHash, savePassword, adminSessionSecret } from './_lib/guard.mjs';
 
 const COOKIE = 'gb_session', HOURS = 12;
 
-// Built-in team password (the plain text is not stored anywhere in the code).
+// Built-in team password (the plain text is not stored anywhere in the code). It is used only until a new
+// password is set from the admin page, which stores its hash privately in Supabase (api/_lib/guard.mjs).
 const PW_SALT = 'wave-admin-v1';
 const PW_HASH = 'c6add42c91c52f8b0e47dd9c5e45623f0a87c6710bd27ce21eec69b81eb81dae';
-export function passwordOk(pw, env = process.env) {
+export async function passwordOk(pw, env = process.env, f = fetch) {
   if (typeof pw !== 'string' || !pw || pw.length > 200) return false;
+  const stored = await storedPassword(env, f, true);
+  if (stored) return checkHash(pw, stored);
   if (env.GODBOT_PASSWORD) return safeEqual(pw, env.GODBOT_PASSWORD);
   return crypto.timingSafeEqual(crypto.scryptSync(pw, PW_SALT, 32), Buffer.from(PW_HASH, 'hex'));
 }
-// The key that signs login cookies. It must stay secret, so it comes from Vercel, never the code.
-// Without SUPABASE_SERVICE_KEY nothing behind the login works anyway (both tools show a setup screen).
+// Kept for callers that need a key without a database round trip (tests). Handlers use adminSessionSecret.
 export function sessionSecret(env = process.env) {
   if (env.GODBOT_SECRET && env.GODBOT_SECRET.length >= 32) return env.GODBOT_SECRET;
-  const base = env.SUPABASE_SERVICE_KEY || env.SUPABASE_SERVICE_ROLE_KEY || `unconfigured:${PW_HASH}`;
-  return crypto.createHmac('sha256', base).update('wave-session-v1').digest('hex');
+  const base = env.SUPABASE_SERVICE_KEY || env.SUPABASE_SERVICE_ROLE_KEY || 'unconfigured:wave-admin';
+  return crypto.createHmac('sha256', base).update('wave-session-v2:builtin').digest('hex');
 }
 
 export function sign(exp, secret) { return `${exp}.${crypto.createHmac('sha256', secret).update(String(exp)).digest('base64url')}`; }
@@ -46,14 +49,6 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(x, y);
 }
 const cookies = (req) => Object.fromEntries(String(req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
-const ipOf = (req) => String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || 'unknown').trim();
-
-function limited(bucket, ip, max, windowMs) {
-  const m = (globalThis[bucket] = globalThis[bucket] || new Map());
-  const now = Date.now(), list = (m.get(ip) || []).filter((t) => now - t < windowMs);
-  if (list.length >= max) return true;
-  list.push(now); m.set(ip, list); return false;
-}
 
 export function makeHandler(deps = {}) {
   return async function handler(req, res) {
@@ -63,7 +58,7 @@ export function makeHandler(deps = {}) {
     res.setHeader('X-Robots-Tag', 'noindex');
     const op = String((req.query && req.query.op) || new URL(req.url || '/', 'http://x').searchParams.get('op') || '');
     const body = req.body || {};
-    const secret = sessionSecret(env);
+    const secret = await adminSessionSecret(ctx.env, ctx.fetch);
 
     try {
       // Helius webhook: authenticated by a shared header, not the cookie.
@@ -80,8 +75,17 @@ export function makeHandler(deps = {}) {
 
       if (op === 'login') {
         if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-        if (limited('__gbLogin', ipOf(req), 5, 15 * 60000)) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes.' });
-        if (!passwordOk(body.password, env)) return res.status(401).json({ error: 'Wrong password.' });
+        if (req.headers['x-requested-with'] !== 'godbot') return res.status(403).json({ error: 'Bad request origin.' });
+        // Wrong passwords are counted across every server copy: 5 per address per 15 minutes, 30 in total per hour.
+        const lim = { env: ctx.env, fetch: ctx.fetch };
+        const who = ipKey(ctx.env, req);
+        if (!(await allow({ ...lim, bucket: 'admin-login', key: who, windowSec: 900, max: 5, record: false }))) return res.status(429).json({ error: 'Too many wrong passwords. Wait 15 minutes.' });
+        if (!(await allow({ ...lim, bucket: 'admin-login-all', key: 'all', windowSec: 3600, max: 30, record: false }))) return res.status(429).json({ error: 'Login is paused for an hour after too many wrong passwords.' });
+        if (!(await passwordOk(body.password, ctx.env, ctx.fetch))) {
+          await record({ ...lim, bucket: 'admin-login', key: who });
+          await record({ ...lim, bucket: 'admin-login-all', key: 'all' });
+          return res.status(401).json({ error: 'Wrong password.' });
+        }
         const exp = Date.now() + HOURS * 3600000;
         res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(exp, secret))}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`);
         return res.status(200).json({ ok: true });
@@ -93,9 +97,23 @@ export function makeHandler(deps = {}) {
 
       // Everything below needs a valid session.
       if (!verify(cookies(req)[COOKIE], secret)) return res.status(401).json({ error: 'Please log in.' });
-      if (op === 'whoami') return res.status(200).json({ ok: true, missing: ctx.missing });
-      if (ctx.missing.length) return res.status(503).json({ error: `Missing settings in Vercel: ${ctx.missing.join(', ')}.`, missing: ctx.missing });
+      if (op === 'whoami') return res.status(200).json({ ok: true, missing: ctx.missing, customPassword: !!(await storedPassword(ctx.env, ctx.fetch)) });
       if (req.method === 'POST' && req.headers['x-requested-with'] !== 'godbot') return res.status(403).json({ error: 'Bad request origin.' });
+      // Change the admin password. Stored as a hash in Supabase; every other session is signed out.
+      if (op === 'password' && req.method === 'POST') {
+        const who = ipKey(ctx.env, req), lim = { env: ctx.env, fetch: ctx.fetch };
+        if (!(await allow({ ...lim, bucket: 'admin-login', key: who, windowSec: 900, max: 5, record: false }))) return res.status(429).json({ error: 'Too many wrong passwords. Wait 15 minutes.' });
+        if (!(await passwordOk(body.current, ctx.env, ctx.fetch))) { await record({ ...lim, bucket: 'admin-login', key: who }); return res.status(401).json({ error: 'Your current password is wrong.' }); }
+        const next = body.next;
+        if (typeof next !== 'string' || next.length < 14 || next.length > 200) return res.status(400).json({ error: 'Use at least 14 characters. Four random words works well.' });
+        if (next === body.current) return res.status(400).json({ error: 'Pick a password you haven\'t used here before.' });
+        try { await savePassword(ctx.env, ctx.fetch, next); }
+        catch (e) { return res.status(e.code === 'nodb' ? 503 : 500).json({ error: e.code === 'nodb' ? 'Add the Supabase keys in Vercel first. The new password is stored there, not in the code.' : 'Couldn\'t save the new password. Try again.' }); }
+        const exp = Date.now() + HOURS * 3600000;
+        res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(exp, await adminSessionSecret(ctx.env, ctx.fetch)))}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`);
+        return res.status(200).json({ ok: true });
+      }
+      if (ctx.missing.length) return res.status(503).json({ error: `Missing settings in Vercel: ${ctx.missing.join(', ')}.`, missing: ctx.missing });
 
       if (op === 'state' && req.method === 'GET') return res.status(200).json(await S.state(ctx));
       if (op === 'config' && req.method === 'POST') {

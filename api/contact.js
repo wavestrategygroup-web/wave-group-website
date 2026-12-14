@@ -7,6 +7,8 @@
 // verified, change FROM_ADDRESS below to something like
 // "Wave Group Website <inquiries@wavegrouphq.com>".
 
+import { allow, ipKey } from "./_lib/guard.mjs";
+
 const FROM_ADDRESS = "Wave Group Website <onboarding@resend.dev>";
 const TO_ADDRESS = "inquiries@wavegrouphq.com";
 
@@ -23,17 +25,10 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true });
   }
 
-  // Best-effort rate limit per IP. It resets when the function instance restarts,
-  // so it slows floods down without being a hard guarantee.
-  const ip = String((req.headers["x-forwarded-for"] || "").split(",")[0] || req.socket?.remoteAddress || "unknown").trim();
-  const now = Date.now();
-  globalThis.__contactHits = globalThis.__contactHits || new Map();
-  const recent = (globalThis.__contactHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
-  if (recent.length >= 5) {
+  // 5 messages per connection per 10 minutes, counted across every server copy.
+  if (!(await allow({ bucket: "contact", key: ipKey(process.env, req), windowSec: 600, max: 5 }))) {
     return res.status(429).json({ error: "Too many messages from this connection. Please try again in a few minutes." });
   }
-  recent.push(now);
-  globalThis.__contactHits.set(ip, recent);
 
   if (typeof body.name !== "string" || typeof body.email !== "string" || typeof body.message !== "string") {
     return res.status(400).json({ error: "Name, email, and message are all required." });

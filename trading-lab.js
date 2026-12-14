@@ -129,7 +129,11 @@ function render() {
   ${closed.length ? `<div class="wt-panel"><h2 class="wt-h">Closed paper trades</h2><div class="wt-table-wrap lab-scroll"><table class="wt-table"><thead><tr><th>Stock</th><th class="n">Bought</th><th class="n">Sold</th><th class="n">Result</th><th class="n">Closed</th></tr></thead><tbody>${closed.map((t) => `<tr><th scope="row">${esc(t.symbol)}</th><td class="n">${money(t.entry, 2)}</td><td class="n">${money(t.exit, 2)}</td><td class="n ${tone(t.pnl)}">${signed(t.pnl)}<small class="gb-sub">${pct(t.pnlPct)}</small></td><td class="n">${esc(day(t.closedAt))}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
   <form class="wt-panel gb-reset" novalidate><h2 class="wt-h">Start over</h2><p class="wt-muted">Sells every paper position, clears the journal and restarts the 90-day clock. To reset the paper cash to $100,000, use the Alpaca dashboard. Type RESET to confirm.</p>
     <div class="cfield"><label for="lab-reset" class="vh">Type RESET</label><input id="lab-reset" autocomplete="off"></div>
-    <button class="btn" type="submit">Start over</button><p class="gb-msg" role="status"></p></form>`;
+    <button class="btn" type="submit">Start over</button><p class="gb-msg" role="status"></p></form>
+  <form class="wt-panel gb-pass" novalidate><h2 class="wt-h">Change admin password</h2><p class="wt-muted">Opens both God Bot and the Trading Lab. It's stored privately as a hash in your database, never in the code. Use 14 or more characters (four random words works well). Every other signed-in device gets signed out.</p>
+        <div class="cfield"><label for="pw-cur">Current password</label><input id="pw-cur" type="password" autocomplete="current-password" maxlength="200"></div>
+        <div class="cfield"><label for="pw-new">New password</label><input id="pw-new" type="password" autocomplete="new-password" minlength="14" maxlength="200"></div>
+        <button class="btn" type="submit">Change password</button><p class="gb-msg" role="status"></p></form>`;
 
   chart($('#lab-live', app), [{ name: 'Paper account', cls: 's-main', points: curve }], 'Paper account value over time');
   if (BT) drawBt();
@@ -178,6 +182,20 @@ function wire() {
   wireBt();
   const rf = $('.gb-reset', app);
   rf.addEventListener('submit', async (e) => { e.preventDefault(); try { await api('reset', { confirm: $('#lab-reset').value.trim() }); await refresh(); say('.gb-reset', 'Started over.'); } catch (err) { say('.gb-reset', err.message); } });
+
+  const pf = $('.gb-pass', app);
+  if (pf) pf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = pf.querySelector('button'); b.disabled = true;
+    try {
+      const r = await fetch('/api/godbot?op=password', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'godbot' }, body: JSON.stringify({ current: $('#pw-cur').value, next: $('#pw-new').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'That didn\'t work. Try again.');
+      $('#pw-cur').value = ''; $('#pw-new').value = '';
+      say('.gb-pass', 'Password changed. Other devices are signed out.');
+    } catch (err) { say('.gb-pass', err.message); }
+    b.disabled = false;
+  });
 }
 function wireBt() {
   const x = $('[data-explain]', app); if (!x) return;

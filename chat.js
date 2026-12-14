@@ -22,7 +22,7 @@
     var lines = esc(md).split(/\n/), out = [], list = false;
     lines.forEach(function (l) {
       l = l.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-        .replace(/\[([^\]]+)\]\(((?:\/|https:\/\/wavegrouphq\.com\/)[a-z0-9\-\/#?=&.]*)\)/gi, function (m, t, u) { return '<a href="' + u.replace('https://wavegrouphq.com', '') + '">' + t + '</a>'; })
+        .replace(/\[([^\]]+)\]\(((?:\/(?!\/)|https:\/\/wavegrouphq\.com\/(?!\/))[a-z0-9\-\/#?=&.]*)\)/gi, function (m, t, u) { return '<a href="' + u.replace('https://wavegrouphq.com', '') + '">' + t + '</a>'; })
         .replace(/\[([^\]]+)\]\(mailto:([^)\s]+@[^)\s]+)\)/gi, '<a href="mailto:$2">$1</a>');
       var li = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(l);
       if (li) { if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + li[1] + '</li>'); return; }

@@ -7,6 +7,7 @@
 //
 // The score is recalculated here from the answers, so a tampered request can't change it.
 import * as D from '../tools/diagnostic-engine.mjs';
+import { allow, ipKey } from './_lib/guard.mjs';
 
 const FROM_ADDRESS = 'Wave Group Website <onboarding@resend.dev>'; // change once wavegrouphq.com is verified in Resend
 const TO_ADDRESS = 'inquiries@wavegrouphq.com';
@@ -20,12 +21,7 @@ export default async function handler(req, res) {
   const body = req.body || {};
   if (typeof body.website === 'string' && body.website.trim() !== '') return res.status(200).json({ success: true });
 
-  const ip = String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || 'unknown').trim();
-  const now = Date.now();
-  globalThis.__diagHits = globalThis.__diagHits || new Map();
-  const recent = (globalThis.__diagHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
-  if (recent.length >= 5) return res.status(429).json({ error: 'Too many requests from this connection. Please try again in a few minutes.' });
-  recent.push(now); globalThis.__diagHits.set(ip, recent);
+  if (!(await allow({ bucket: 'diagnostic', key: ipKey(process.env, req), windowSec: 600, max: 5 }))) return res.status(429).json({ error: 'Too many requests from this connection. Please try again in a few minutes.' });
 
   const name = oneLine(body.name, 100), email = oneLine(body.email, 254).replace(/\s+/g, '');
   const business = oneLine(body.business, 120), phone = oneLine(body.phone, 40);

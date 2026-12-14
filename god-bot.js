@@ -81,6 +81,10 @@ function render() {
       <form class="wt-panel gb-reset" novalidate><h2 class="wt-h">Start over</h2><p class="wt-muted">Deletes every paper trade and the feed. Type RESET to confirm.</p>
         <div class="cfield"><label for="gb-reset" class="vh">Type RESET</label><input id="gb-reset" autocomplete="off"></div>
         <button class="btn" type="submit">Reset paper account</button><p class="gb-msg" role="status"></p></form>
+      <form class="wt-panel gb-pass" novalidate><h2 class="wt-h">Change admin password</h2><p class="wt-muted">Opens both God Bot and the Trading Lab. It's stored privately as a hash in your database, never in the code. Use 14 or more characters (four random words works well). Every other signed-in device gets signed out.</p>
+        <div class="cfield"><label for="pw-cur">Current password</label><input id="pw-cur" type="password" autocomplete="current-password" maxlength="200"></div>
+        <div class="cfield"><label for="pw-new">New password</label><input id="pw-new" type="password" autocomplete="new-password" minlength="14" maxlength="200"></div>
+        <button class="btn" type="submit">Change password</button><p class="gb-msg" role="status"></p></form>
     </div>
   </div>`;
   $('[data-arm]', app).addEventListener('click', async (e) => { e.currentTarget.disabled = true; try { await api('arm', { armed: !S.config.armed }); await refresh(); } catch (err) { alertMsg(err); } });
@@ -102,6 +106,20 @@ function render() {
   rf.addEventListener('submit', async (e) => {
     e.preventDefault();
     try { await api('reset', { confirm: $('#gb-reset').value.trim() }); await refresh(); say('.gb-reset', 'Paper account reset.'); } catch (err) { say('.gb-reset', err.message); }
+  });
+
+  const pf = $('.gb-pass', app);
+  if (pf) pf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = pf.querySelector('button'); b.disabled = true;
+    try {
+      const r = await fetch('/api/godbot?op=password', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'godbot' }, body: JSON.stringify({ current: $('#pw-cur').value, next: $('#pw-new').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'That didn\'t work. Try again.');
+      $('#pw-cur').value = ''; $('#pw-new').value = '';
+      say('.gb-pass', 'Password changed. Other devices are signed out.');
+    } catch (err) { say('.gb-pass', err.message); }
+    b.disabled = false;
   });
 }
 function alertMsg(err) { if (err.status === 401) return login('Your session ended. Please log in again.'); const b = document.createElement('p'); b.className = 'gb-msg'; b.textContent = err.message; app.prepend(b); }

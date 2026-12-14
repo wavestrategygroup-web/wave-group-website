@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeHandler } from '../api/lab.js';
 import { sign } from '../api/godbot.js';
+import { adminSessionSecret } from '../api/_lib/guard.mjs';
 import * as S from '../tools/lab-service.mjs';
 
 const SECRET = 'y'.repeat(40);
@@ -50,8 +51,10 @@ function world({ held = [], openOrders = [] } = {}) {
   w.handler = (e = env) => { const ctx = S.makeCtx(e, w.fetch); ctx.now = () => NOW; return makeHandler({ env: e, ctx }); };
   return w;
 }
-const cookie = () => `gb_session=${encodeURIComponent(sign(NOW + 3600e3 + 1e12, SECRET))}`;
+let SESSION_KEY = null;
+const cookie = () => `gb_session=${encodeURIComponent(sign(NOW + 3600e3 + 1e12, SESSION_KEY))}`;
 async function call(h, op, { method = 'GET', body, headers = {} } = {}) {
+  SESSION_KEY = await adminSessionSecret(env, async () => { throw new Error('offline'); });
   let status = 0, json = null;
   const res = { setHeader() {}, status(s) { status = s; return this; }, json(j) { json = j; return this; } };
   await h({ method, query: { op }, headers: { cookie: cookie(), ...(method === 'POST' ? { 'x-requested-with': 'wavelab' } : {}), ...headers }, body }, res);

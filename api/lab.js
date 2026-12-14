@@ -10,7 +10,8 @@
 //
 // Paper trading only. Orders go to Alpaca's paper environment; there is no live trading code path.
 import crypto from 'node:crypto';
-import { verify, sessionSecret } from './godbot.js';
+import { verify } from './godbot.js';
+import { adminSessionSecret } from './_lib/guard.mjs';
 import * as S from '../tools/lab-service.mjs';
 import * as L from '../tools/lab-core.mjs';
 
@@ -31,7 +32,7 @@ export function makeHandler(deps = {}) {
     res.setHeader('X-Robots-Tag', 'noindex');
     const op = String((req.query && req.query.op) || new URL(req.url || '/', 'http://x').searchParams.get('op') || '');
     const body = req.body || {};
-    const secret = sessionSecret(env);
+    const secret = await adminSessionSecret(ctx.env, ctx.fetch);
 
     try {
       // Vercel Cron: once each weekday before the open. Authenticated by CRON_SECRET, not the cookie.
