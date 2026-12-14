@@ -185,6 +185,7 @@ document.addEventListener('DOMContentLoaded',sync)})();</script>
     
     
     
+    
     <a class="btn btn-primary" href="/contact">Contact</a>
   </div>
 </header>
@@ -270,7 +271,7 @@ b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttr
             status.textContent = 'Sent. Thanks, we\'ll get back to you soon.';
             status.style.color = 'var(--accent)';
           } else {
-            status.textContent = result.data.error || 'Something went wrong. Please try again.';
+            status.textContent = (result.data.error || 'Something went wrong.') + ' You can also email inquiries@wavegrouphq.com directly.';
             status.style.color = 'var(--err)';
           }
         })
