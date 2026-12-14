@@ -1260,3 +1260,5 @@ html[data-theme="dark"]{--up:#3DDC97;--down:#F07A5F}
 .lab-chart.is-empty{height:auto;padding:28px 0}
 .tlab .gb-mode{flex-wrap:wrap;row-gap:8px}
 .tlab .gb-badge,.tlab .linkish,.lab-clock{white-space:nowrap}
+.legal-line .admin-link{color:var(--soft);font-size:12.5px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.legal-line .admin-link:hover{color:var(--ink)}

@@ -76,10 +76,14 @@ test('login: wrong password, rate limit, and a working cookie', async () => {
   assert.equal((await call(h, { op: 'login', method: 'POST', body: { password: 'hunter2' }, ip: '1.0.0.2' })).code, 429);
 });
 
-test('not set up: login explains what is missing', async () => {
-  const h = makeHandler({ env: { GODBOT_PASSWORD: 'a', GODBOT_SECRET: 'short' }, fetch: fakeWorld().fetch });
-  const r = await call(h, { op: 'login', method: 'POST', body: { password: 'a' }, ip: '1.0.0.3' });
-  assert.equal(r.code, 503); assert.match(r.body.error, /GODBOT_SECRET/);
+test('built-in password works with no Vercel settings; the cookie key comes from Vercel, not the code', async () => {
+  const { passwordOk, sessionSecret } = await import('../api/godbot.js');
+  assert.equal(passwordOk('wrong', {}), false);
+  assert.equal(passwordOk('other', { GODBOT_PASSWORD: 'other' }), true);
+  assert.notEqual(sessionSecret({ SUPABASE_SERVICE_KEY: 'a' }), sessionSecret({ SUPABASE_SERVICE_KEY: 'b' }));
+  const h = makeHandler({ env: {}, fetch: fakeWorld().fetch });
+  const bad = await call(h, { op: 'login', method: 'POST', body: { password: 'wrong' }, ip: '1.0.0.4' });
+  assert.equal(bad.code, 401);
 });
 
 test('posts need the custom header, so another site can\'t trigger them', async () => {

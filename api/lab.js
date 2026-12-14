@@ -1,7 +1,7 @@
 // Vercel serverless function: Wave Trading Lab. Team only, same login as God Bot.
 //
 // Environment variables (Vercel, Settings, Environment Variables):
-//   GODBOT_PASSWORD, GODBOT_SECRET   shared with God Bot: one login opens both
+//   Login is shared with God Bot (built-in team password): one login opens both
 //   SUPABASE_URL, SUPABASE_SERVICE_KEY
 //   ALPACA_KEY_ID, ALPACA_SECRET_KEY  keys from an Alpaca PAPER account (free, works from Canada)
 //   CRON_SECRET                       any long random string. Vercel sends it with the daily run.
@@ -10,7 +10,7 @@
 //
 // Paper trading only. Orders go to Alpaca's paper environment; there is no live trading code path.
 import crypto from 'node:crypto';
-import { verify } from './godbot.js';
+import { verify, sessionSecret } from './godbot.js';
 import * as S from '../tools/lab-service.mjs';
 import * as L from '../tools/lab-core.mjs';
 
@@ -31,7 +31,7 @@ export function makeHandler(deps = {}) {
     res.setHeader('X-Robots-Tag', 'noindex');
     const op = String((req.query && req.query.op) || new URL(req.url || '/', 'http://x').searchParams.get('op') || '');
     const body = req.body || {};
-    const secret = env.GODBOT_SECRET && env.GODBOT_SECRET.length >= 32 ? env.GODBOT_SECRET : null;
+    const secret = sessionSecret(env);
 
     try {
       // Vercel Cron: once each weekday before the open. Authenticated by CRON_SECRET, not the cookie.

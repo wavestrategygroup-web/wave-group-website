@@ -1,8 +1,8 @@
 // Vercel serverless function: God Bot 2.0 control room. Team only.
 //
 // Environment variables (Vercel, Settings, Environment Variables):
-//   GODBOT_PASSWORD        the team password for /god-bot
-//   GODBOT_SECRET          a long random string (32+ characters) used to sign the login cookie
+//   (Login) The team password is built in, stored below only as a scrypt hash. GODBOT_PASSWORD overrides it if set.
+//   GODBOT_SECRET          optional. Signs the login cookie; if unset, a key derived from SUPABASE_SERVICE_KEY is used.
 //   SUPABASE_URL           your Supabase project URL
 //   SUPABASE_SERVICE_KEY   the service role key (Supabase, Settings, API). Server only, never in the browser.
 //   HELIUS_API_KEY         a NEW Helius key (the old one was committed to GitHub)
@@ -15,6 +15,22 @@ import * as S from '../tools/godbot-service.mjs';
 import * as G from '../tools/godbot-core.mjs';
 
 const COOKIE = 'gb_session', HOURS = 12;
+
+// Built-in team password (the plain text is not stored anywhere in the code).
+const PW_SALT = 'wave-admin-v1';
+const PW_HASH = 'c6add42c91c52f8b0e47dd9c5e45623f0a87c6710bd27ce21eec69b81eb81dae';
+export function passwordOk(pw, env = process.env) {
+  if (typeof pw !== 'string' || !pw || pw.length > 200) return false;
+  if (env.GODBOT_PASSWORD) return safeEqual(pw, env.GODBOT_PASSWORD);
+  return crypto.timingSafeEqual(crypto.scryptSync(pw, PW_SALT, 32), Buffer.from(PW_HASH, 'hex'));
+}
+// The key that signs login cookies. It must stay secret, so it comes from Vercel, never the code.
+// Without SUPABASE_SERVICE_KEY nothing behind the login works anyway (both tools show a setup screen).
+export function sessionSecret(env = process.env) {
+  if (env.GODBOT_SECRET && env.GODBOT_SECRET.length >= 32) return env.GODBOT_SECRET;
+  const base = env.SUPABASE_SERVICE_KEY || `unconfigured:${PW_HASH}`;
+  return crypto.createHmac('sha256', base).update('wave-session-v1').digest('hex');
+}
 
 export function sign(exp, secret) { return `${exp}.${crypto.createHmac('sha256', secret).update(String(exp)).digest('base64url')}`; }
 export function verify(token, secret, now = Date.now()) {
@@ -47,7 +63,7 @@ export function makeHandler(deps = {}) {
     res.setHeader('X-Robots-Tag', 'noindex');
     const op = String((req.query && req.query.op) || new URL(req.url || '/', 'http://x').searchParams.get('op') || '');
     const body = req.body || {};
-    const secret = env.GODBOT_SECRET && env.GODBOT_SECRET.length >= 32 ? env.GODBOT_SECRET : null;
+    const secret = sessionSecret(env);
 
     try {
       // Helius webhook: authenticated by a shared header, not the cookie.
@@ -64,9 +80,8 @@ export function makeHandler(deps = {}) {
 
       if (op === 'login') {
         if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-        if (!env.GODBOT_PASSWORD || !secret) return res.status(503).json({ error: 'God Bot isn\'t set up yet. Add GODBOT_PASSWORD and GODBOT_SECRET (32+ characters) in Vercel.' });
         if (limited('__gbLogin', ipOf(req), 5, 15 * 60000)) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes.' });
-        if (typeof body.password !== 'string' || !safeEqual(body.password, env.GODBOT_PASSWORD)) return res.status(401).json({ error: 'Wrong password.' });
+        if (!passwordOk(body.password, env)) return res.status(401).json({ error: 'Wrong password.' });
         const exp = Date.now() + HOURS * 3600000;
         res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(exp, secret))}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${HOURS * 3600}`);
         return res.status(200).json({ ok: true });

@@ -15,8 +15,8 @@ Settings, Environment Variables, then redeploy:
 
 | Name | Value |
 |---|---|
-| `GODBOT_PASSWORD` | the team password |
-| `GODBOT_SECRET` | 32+ random characters (for example, run `openssl rand -base64 48`) |
+| `GODBOT_PASSWORD` | optional. Overrides the built-in team password |
+| `GODBOT_SECRET` | optional. 32+ random characters to sign logins; otherwise derived from the Supabase key |
 | `SUPABASE_URL` | `https://YOUR-PROJECT.supabase.co` |
 | `SUPABASE_SERVICE_KEY` | Supabase, Settings, API, service_role key. Server only. |
 | `HELIUS_API_KEY` | the new Helius key |
