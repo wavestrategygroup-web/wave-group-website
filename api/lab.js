@@ -2,9 +2,9 @@
 //
 // Environment variables (Vercel, Settings, Environment Variables):
 //   Login is shared with God Bot (built-in team password): one login opens both
-//   SUPABASE_URL, SUPABASE_SERVICE_KEY
+//   SUPABASE_URL, SUPABASE_SERVICE_KEY (or SUPABASE_SERVICE_ROLE_KEY from the Supabase Vercel integration)
 //   ALPACA_KEY_ID, ALPACA_SECRET_KEY  keys from an Alpaca PAPER account (free, works from Canada)
-//   CRON_SECRET                       any long random string. Vercel sends it with the daily run.
+//   CRON_SECRET                       optional, any long random string. Locks the daily run to Vercel's cron.
 //   ALPACA_DATA_FEED                  optional, defaults to iex (the free feed)
 //   ANTHROPIC_API_KEY or GEMINI_API_KEY  optional, writes the journal in plain English
 //
@@ -36,17 +36,20 @@ export function makeHandler(deps = {}) {
     try {
       // Vercel Cron: once each weekday before the open. Authenticated by CRON_SECRET, not the cookie.
       if (op === 'cron') {
-        if (!env.CRON_SECRET || !safeEqual(req.headers.authorization || '', `Bearer ${env.CRON_SECRET}`)) return res.status(401).json({ error: 'Unauthorized' });
+        // With CRON_SECRET set, Vercel proves the call is its cron. Without it, accept Vercel's cron
+        // user agent: a fake call could only trigger the same once-per-day paper run, and only when armed.
+        const okCron = env.CRON_SECRET ? safeEqual(req.headers.authorization || '', `Bearer ${env.CRON_SECRET}`) : /^vercel-cron\//.test(String(req.headers['user-agent'] || ''));
+        if (!okCron) return res.status(401).json({ error: 'Unauthorized' });
         if (ctx.missing.length) return res.status(503).json({ error: 'Not set up' });
         return res.status(200).json(await S.runDaily(ctx, { source: 'cron' }));
       }
 
       if (!verify(cookies(req)[COOKIE], secret)) return res.status(401).json({ error: 'Please log in.' });
-      if (op === 'whoami') return res.status(200).json({ ok: true, missing: ctx.missing, cronReady: !!env.CRON_SECRET });
+      if (op === 'whoami') return res.status(200).json({ ok: true, missing: ctx.missing, cronReady: true });
       if (ctx.missing.length) return res.status(503).json({ error: `Missing settings in Vercel: ${ctx.missing.join(', ')}.`, missing: ctx.missing });
       if (req.method === 'POST' && req.headers['x-requested-with'] !== 'wavelab') return res.status(403).json({ error: 'Bad request origin.' });
 
-      if (op === 'state' && req.method === 'GET') return res.status(200).json({ ...(await S.state(ctx)), cronReady: !!env.CRON_SECRET });
+      if (op === 'state' && req.method === 'GET') return res.status(200).json({ ...(await S.state(ctx)), cronReady: true });
 
       if (op === 'config' && req.method === 'POST') {
         const cur = await S.load(ctx);

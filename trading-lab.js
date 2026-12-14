@@ -40,7 +40,7 @@ function login(msg) {
 async function logout() { await fetch('/api/godbot?op=logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'godbot' } }).catch(() => {}); login('Logged out.'); }
 function setup(missing) {
   app.innerHTML = `<div class="wt-panel"><h2 class="wt-h">Almost there</h2><p>You're logged in, but the Lab needs these settings in Vercel before it can run:</p><ul>${missing.map((m) => `<li><code>${esc(m)}</code></li>`).join('')}</ul>
-  <ol class="lab-steps"><li>Make a free paper account at alpaca.markets (it works from Canada), switch to the paper account and generate API keys.</li><li>Run <code>supabase/lab.sql</code> once in the Supabase SQL editor.</li><li>Add the keys above in Vercel, set <code>CRON_SECRET</code> to any long random string, and redeploy.</li></ol>
+  <ol class="lab-steps"><li>Supabase: in Vercel, open Integrations and add Supabase. It fills in the Supabase keys for you.</li><li>Alpaca: make a free paper account at alpaca.markets (it works from Canada), switch to the paper account and generate API keys. Add them in Vercel as <code>ALPACA_KEY_ID</code> and <code>ALPACA_SECRET_KEY</code>.</li><li>Redeploy and reload this page.</li></ol>
   <button class="btn" type="button" data-out>Log out</button></div>`;
   $('[data-out]', app).addEventListener('click', logout);
 }

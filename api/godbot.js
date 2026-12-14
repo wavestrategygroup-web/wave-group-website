@@ -28,7 +28,7 @@ export function passwordOk(pw, env = process.env) {
 // Without SUPABASE_SERVICE_KEY nothing behind the login works anyway (both tools show a setup screen).
 export function sessionSecret(env = process.env) {
   if (env.GODBOT_SECRET && env.GODBOT_SECRET.length >= 32) return env.GODBOT_SECRET;
-  const base = env.SUPABASE_SERVICE_KEY || `unconfigured:${PW_HASH}`;
+  const base = env.SUPABASE_SERVICE_KEY || env.SUPABASE_SERVICE_ROLE_KEY || `unconfigured:${PW_HASH}`;
   return crypto.createHmac('sha256', base).update('wave-session-v1').digest('hex');
 }
 

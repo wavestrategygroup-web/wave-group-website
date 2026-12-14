@@ -3,7 +3,9 @@
 // Every network call goes through `ctx.fetch` so the tests can fake it.
 import * as G from './godbot-core.mjs';
 
-export function makeCtx(env = process.env, fetchImpl = fetch) {
+export function makeCtx(env0 = process.env, fetchImpl = fetch) {
+  // Supabase's Vercel integration names the key SUPABASE_SERVICE_ROLE_KEY; accept either.
+  const env = { ...env0, SUPABASE_SERVICE_KEY: env0.SUPABASE_SERVICE_KEY || env0.SUPABASE_SERVICE_ROLE_KEY };
   const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'HELIUS_API_KEY'].filter((k) => !env[k]);
   return { env, fetch: fetchImpl, missing, cache: {} };
 }

@@ -74,7 +74,7 @@ test('POSTs need the custom header', async () => {
   assert.equal(r.status, 403);
 });
 
-test('cron needs CRON_SECRET and skips while disarmed', async () => {
+test('cron: CRON_SECRET when set, else Vercel\'s cron agent; skips while disarmed', async () => {
   const w = world();
   const h = w.handler();
   assert.equal((await call(h, 'cron', { headers: { authorization: 'Bearer wrong' } })).status, 401);
@@ -82,6 +82,17 @@ test('cron needs CRON_SECRET and skips while disarmed', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.json.skipped, 'disarmed');
   assert.equal(w.orders.length, 0);
+  const { CRON_SECRET, ...noSecret } = env;
+  const h2 = w.handler(noSecret);
+  assert.equal((await call(h2, 'cron', { headers: { 'user-agent': 'curl/8' } })).status, 401);
+  assert.equal((await call(h2, 'cron', { headers: { 'user-agent': 'vercel-cron/1.0' } })).json.skipped, 'disarmed');
+});
+
+test('the Supabase Vercel integration key name works', async () => {
+  const w = world();
+  const { SUPABASE_SERVICE_KEY, ...e } = env;
+  const r = await call(w.handler({ ...e, SUPABASE_SERVICE_ROLE_KEY: 'svc' }), 'whoami');
+  assert.deepEqual(r.json.missing, []);
 });
 
 test('daily run buys the uptrend, sells the stopped-out holding, writes the journal, and will not double trade', async () => {
