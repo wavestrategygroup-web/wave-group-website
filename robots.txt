@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /god-bot
+Disallow: /trading-lab
 
 Sitemap: https://wavegrouphq.com/sitemap.xml

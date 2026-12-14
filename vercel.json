@@ -165,8 +165,45 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/trading-lab",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/trading-lab.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "crons": [
+    {
+      "path": "/api/lab?op=cron",
+      "schedule": "10 12 * * 1-5"
+    }
+  ],
+  "functions": {
+    "api/lab.js": {
+      "maxDuration": 60
+    }
+  }
 }
