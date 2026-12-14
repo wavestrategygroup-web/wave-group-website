@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeHandler, sign, verify } from '../api/godbot.js';
+import * as S from '../tools/godbot-service.mjs';
+
+const SECRET = 'x'.repeat(40);
+const MINT = '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr';
+
+// A tiny fake of Supabase REST, Helius, DexScreener and CoinGecko.
+function fakeWorld({ price = 0.001, liquidityUsd = 4000, asset } = {}) {
+  const db = { config: {}, logs: [], positions: [], nextId: 1 };
+  const w = { db, price, calls: [] };
+  w.fetch = async (url, init = {}) => {
+    const u = new URL(url), method = init.method || 'GET';
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    w.calls.push(`${method} ${u.host}${u.pathname}`);
+    const ok = (data, status = 200) => ({ ok: true, status, json: async () => data, text: async () => JSON.stringify(data) });
+    if (u.host === 'sb.test') {
+      const table = u.pathname.split('/').pop();
+      if (table === 'godbot_config') {
+        if (method === 'GET') return ok([{ config: db.config }]);
+        db.config = body.config; return ok(null, 204);
+      }
+      if (table === 'godbot_logs') {
+        if (method === 'POST') { db.logs.unshift({ ...body, at: new Date().toISOString() }); return ok(null, 201); }
+        if (method === 'DELETE') { db.logs = []; return ok(null, 204); }
+        return ok(db.logs.slice(0, 100));
+      }
+      if (table === 'godbot_positions') {
+        if (method === 'POST') { const row = { ...body, id: db.nextId++ }; db.positions.push(row); return ok([row], 201); }
+        if (method === 'PATCH') { const id = Number(u.searchParams.get('id').split('.')[1]); const i = db.positions.findIndex((p) => p.id === id); db.positions[i] = { ...db.positions[i], ...body }; return ok(null, 204); }
+        if (method === 'DELETE') { db.positions = []; return ok(null, 204); }
+        const st = u.searchParams.get('status');
+        return ok(db.positions.filter((p) => !st || p.status === st.split('.')[1]));
+      }
+    }
+    if (u.host === 'mainnet.helius-rpc.com') {
+      if (body.method === 'getAsset') return ok({ result: asset === undefined ? { id: MINT, content: { metadata: { name: 'Frog', symbol: 'FRG' } }, token_info: { mint_authority: null, freeze_authority: null, supply: 1e15, decimals: 6 } } : asset });
+      if (body.method === 'getTokenAccounts') return ok({ result: { token_accounts: Array.from({ length: 40 }, () => ({})) } });
+      if (body.method === 'getTokenLargestAccounts') return ok({ result: { value: [{ uiAmount: 5e8 }, { uiAmount: 5e7 }] } });
+    }
+    if (u.host === 'api.coingecko.com') return ok({ solana: { usd: 200 } });
+    if (u.host === 'api.dexscreener.com') return ok({ pairs: w.price ? [{ chainId: 'solana', priceUsd: String(w.price), liquidity: { usd: liquidityUsd }, pairAddress: 'P' }] : [] });
+    throw new Error('unexpected ' + url);
+  };
+  return w;
+}
+const ENV = { GODBOT_PASSWORD: 'hunter2', GODBOT_SECRET: SECRET, SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_KEY: 'svc', HELIUS_API_KEY: 'h', GODBOT_WEBHOOK_SECRET: 'whsec' };
+function res() { const r = { code: 0, body: null, headers: {} }; r.status = (c) => (r.code = c, r); r.json = (b) => (r.body = b, r); r.setHeader = (k, v) => { r.headers[k] = v; }; return r; }
+const call = async (h, { op, method = 'GET', body, cookie, headers = {}, ip = '9.9.9.9' }) => {
+  const r = res();
+  await h({ method, query: { op }, body, url: `/api/godbot?op=${op}`, headers: { 'x-forwarded-for': ip, ...(cookie ? { cookie } : {}), ...(method === 'POST' && cookie ? { 'x-requested-with': 'godbot' } : {}), ...headers }, socket: {} }, r);
+  return r;
+};
+
+test('session tokens sign, verify and expire', () => {
+  const t = sign(Date.now() + 1000, SECRET);
+  assert.equal(verify(t, SECRET), true);
+  assert.equal(verify(t, 'y'.repeat(40)), false);
+  assert.equal(verify(t.replace(/.$/, 'A'), SECRET), false);
+  assert.equal(verify(sign(Date.now() - 1, SECRET), SECRET), false);
+  assert.equal(verify(undefined, SECRET), false);
+});
+
+test('login: wrong password, rate limit, and a working cookie', async () => {
+  const w = fakeWorld(), h = makeHandler({ env: ENV, fetch: w.fetch });
+  assert.equal((await call(h, { op: 'state' })).code, 401);
+  assert.equal((await call(h, { op: 'login', method: 'POST', body: { password: 'nope' }, ip: '1.0.0.1' })).code, 401);
+  const ok = await call(h, { op: 'login', method: 'POST', body: { password: 'hunter2' }, ip: '1.0.0.1' });
+  assert.equal(ok.code, 200);
+  const sc = ok.headers['Set-Cookie'];
+  assert.match(sc, /HttpOnly; Secure; SameSite=Strict/);
+  const cookie = sc.split(';')[0];
+  assert.equal((await call(h, { op: 'state', cookie })).code, 200);
+  for (let i = 0; i < 5; i++) await call(h, { op: 'login', method: 'POST', body: { password: 'x' }, ip: '1.0.0.2' });
+  assert.equal((await call(h, { op: 'login', method: 'POST', body: { password: 'hunter2' }, ip: '1.0.0.2' })).code, 429);
+});
+
+test('not set up: login explains what is missing', async () => {
+  const h = makeHandler({ env: { GODBOT_PASSWORD: 'a', GODBOT_SECRET: 'short' }, fetch: fakeWorld().fetch });
+  const r = await call(h, { op: 'login', method: 'POST', body: { password: 'a' }, ip: '1.0.0.3' });
+  assert.equal(r.code, 503); assert.match(r.body.error, /GODBOT_SECRET/);
+});
+
+test('posts need the custom header, so another site can\'t trigger them', async () => {
+  const w = fakeWorld(), h = makeHandler({ env: ENV, fetch: w.fetch });
+  const cookie = `gb_session=${encodeURIComponent(sign(Date.now() + 60000, SECRET))}`;
+  const r = res();
+  await h({ method: 'POST', query: { op: 'arm' }, body: { armed: true }, headers: { cookie }, socket: {} }, r);
+  assert.equal(r.code, 403);
+});
+
+test('full paper cycle: arm, webhook buy, take profit on tick, stats', async () => {
+  const w = fakeWorld(), h = makeHandler({ env: ENV, fetch: w.fetch });
+  const cookie = `gb_session=${encodeURIComponent(sign(Date.now() + 60000, SECRET))}`;
+  // disarmed: webhook does nothing
+  let r = await call(h, { op: 'webhook', method: 'POST', body: [{ tokenTransfers: [{ mint: MINT }] }], headers: { authorization: 'whsec' } });
+  assert.equal(r.body.results[0].skipped, 'disarmed');
+  assert.equal((await call(h, { op: 'webhook', method: 'POST', body: [], headers: { authorization: 'wrong' } })).code, 401);
+  r = await call(h, { op: 'arm', method: 'POST', body: { armed: true }, cookie });
+  assert.equal(r.body.armed, true);
+  // config change keeps armed state and validates
+  r = await call(h, { op: 'config', method: 'POST', body: { config: { buyAmount: 0.25, slippage: 99 } }, cookie });
+  assert.equal(r.code, 400);
+  r = await call(h, { op: 'config', method: 'POST', body: { config: { buyAmount: 0.25, armed: false } }, cookie });
+  assert.equal(r.body.config.buyAmount, 0.25); assert.equal(r.body.config.armed, true);
+  // manual check of a new token opens a paper position
+  r = await call(h, { op: 'check', method: 'POST', body: { mint: MINT }, cookie });
+  assert.deepEqual(r.body, { pass: true, opened: true });
+  assert.equal(w.db.positions.length, 1);
+  assert.equal(w.db.positions[0].status, 'open');
+  // price triples: tick closes it for a profit
+  w.price = 0.0035;
+  r = await call(h, { op: 'tick', method: 'POST', body: {}, cookie });
+  assert.deepEqual(r.body, { checked: 1, closed: 1 });
+  assert.equal(w.db.positions[0].exit_reason, 'take profit');
+  assert.ok(w.db.positions[0].pnl_sol > 0);
+  r = await call(h, { op: 'state', cookie });
+  assert.equal(r.body.stats.trades, 1); assert.equal(r.body.stats.wins, 1);
+  assert.equal(r.body.goLive.ready, false);
+  assert.ok(r.body.logs.some((l) => l.type === 'TRADE' && /Paper sell/.test(l.msg)));
+  // reset needs confirmation
+  assert.equal((await call(h, { op: 'reset', method: 'POST', body: {}, cookie })).code, 400);
+  assert.equal((await call(h, { op: 'reset', method: 'POST', body: { confirm: 'RESET' }, cookie })).code, 200);
+  assert.equal(w.db.positions.length, 0);
+});
+
+test('a token that fails the checks is logged and not bought', async () => {
+  const w = fakeWorld({ asset: { id: MINT, content: { metadata: { name: 'Rug', symbol: 'RUG' } }, token_info: { mint_authority: 'abc', freeze_authority: null } } });
+  const ctx = S.makeCtx(ENV, w.fetch);
+  w.db.config = { armed: true };
+  const r = await S.processMint(ctx, '9GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr');
+  assert.equal(r.pass, false);
+  assert.equal(w.db.positions.length, 0);
+  assert.ok(w.db.logs.some((l) => /Mint authority/.test(l.msg)));
+});
+
+test('a position whose price vanishes is written off after 10 minutes', async () => {
+  const w = fakeWorld(); const ctx = S.makeCtx(ENV, w.fetch);
+  w.db.config = { armed: true };
+  await S.processMint(ctx, '8GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr');
+  w.price = 0;
+  assert.deepEqual(await S.tick(ctx, Date.now() + 60000), { checked: 1, closed: 0 });
+  assert.deepEqual(await S.tick(ctx, Date.now() + 11 * 60000), { checked: 1, closed: 1 });
+  assert.equal(w.db.positions[0].pnl_pct, -100);
+});
+
+test('position limit and empty paper account stop new buys', async () => {
+  const w = fakeWorld(); const ctx = S.makeCtx(ENV, w.fetch);
+  w.db.config = { armed: true, maxOpenPositions: 1 };
+  await S.processMint(ctx, 'AGCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr');
+  const r = await S.processMint(ctx, 'BGCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr');
+  assert.deepEqual(r, { pass: true, opened: false });
+  w.db.config = { armed: true, bankroll: 0.1 };
+  const r2 = await S.processMint(ctx, 'CGCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr');
+  assert.deepEqual(r2, { pass: true, opened: false });
+});

@@ -13,6 +13,7 @@ Everything here is educational or consulting material. Nothing is financial, inv
 - [Analyst Lab syllabus](https://wavegrouphq.com/analyst-lab-syllabus): all 270 days of the Wave Analyst Lab by module.
 - [Free DCF model template](https://wavegrouphq.com/dcf-model-template) and [free LBO model template](https://wavegrouphq.com/lbo-model-template): Excel files, free, no email.
 - [Free finance calculators](https://wavegrouphq.com/finance-calculators): 17 calculators: mortgage, investment growth, retirement, savings goal, credit card payoff, emergency fund, inflation, net worth and 50/30/20 budget, plus NPV and IRR, WACC, DCF, CAGR, markup and margin, break-even, labor rate and loan payment. They run in the browser and use the same tested code that marks the Analyst Lab.
+- [Wave Terminal](/terminal): a free markets dashboard. Crypto prices from CoinGecko updated every minute, end-of-day stock prices, charts, a watchlist and a practice portfolio saved in the browser. Not investment advice.
 - [Finance glossary](https://wavegrouphq.com/finance-glossary): plain-English definitions of 55 finance terms, each linked to a lesson or calculator.
 - [Products](https://wavegrouphq.com/products): Excel workbooks. Annual Budget Tracker, Self-Audit Workbook (finds margin leaks in a trade business), and Debt Tracker.
 

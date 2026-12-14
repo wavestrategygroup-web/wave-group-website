@@ -1,7 +1,7 @@
 /* Ask Wave: the site assistant. Shows only when the server has an AI key switched on. */
 (function () {
   if (window.__askWave) return; window.__askWave = 1;
-  if (/^\/academy/.test(location.pathname)) return; // keep the Lab's closed-notes exams fair
+  if (/^\/(academy|god-bot)/.test(location.pathname)) return; // keep the Lab's closed-notes exams fair
   var KEY = 'wave-chat.v1', ON = 'wave-chat-on', OPEN = 'wave-chat-open';
   var store = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
